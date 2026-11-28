@@ -1,4 +1,4 @@
-"""Async database engine. Repositories, queue, outbox and timers arrive in P2."""
+"""Async database engine and a readiness ping."""
 
 from __future__ import annotations
 

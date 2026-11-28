@@ -49,5 +49,5 @@ jobs:
     needs: check
     steps:
       - uses: actions/checkout@v4
-      - name: Build image (push and deploy arrive in P7)
+      - name: Build image
         run: docker build -t handel:ci .

@@ -60,5 +60,5 @@ async def add_unit(conn: AsyncConnection, unit_id: str, name: str | None = None)
             "INSERT INTO core.unit (id, name, itc_eligible, cost_of_money_monthly) "
             "VALUES (:id, :name, true, 0.015)"
         ),
-        {"id": unit_id, "name": name or f"Demo unit {unit_id}"},
+        {"id": unit_id, "name": name or f"Sample unit {unit_id}"},
     )

@@ -1,4 +1,4 @@
-"""Fixture mode: record once against a provider, replay forever without spending quota."""
+"""Fixture mode: record once against a provider, replay forever without calling the provider."""
 
 from __future__ import annotations
 

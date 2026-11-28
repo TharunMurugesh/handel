@@ -63,11 +63,11 @@ def _check(
 
 def test_rules_text_by_mode() -> None:
     policy = BiddingPolicy(rounds=2)
-    compete_text = rules_text(policy, "Demo Fabricators", SupplierMode.COMPETE)
+    compete_text = rules_text(policy, "Sample Fabricators", SupplierMode.COMPETE)
     assert "up to 2 improvement round(s)" in compete_text
     assert "not automatically" in compete_text
-    assert rules_text(policy, "Demo Fabricators", SupplierMode.RELATIONSHIP) == (
-        "Demo Fabricators is comparing quotes."
+    assert rules_text(policy, "Sample Fabricators", SupplierMode.RELATIONSHIP) == (
+        "Sample Fabricators is comparing quotes."
     )
 
 

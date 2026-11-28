@@ -129,6 +129,6 @@ def test_empty_and_invalid_inputs() -> None:
 def test_explain_entry() -> None:
     e = rank([_cand(quote())]).entries[0]
     assert (
-        explain_entry(e, "Demo Steels")
-        == "#1 Demo Steels: lowest effective landed cost, ₹62.00/kg."
+        explain_entry(e, "Sample Steels")
+        == "#1 Sample Steels: lowest effective landed cost, ₹62.00/kg."
     )

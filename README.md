@@ -1,8 +1,8 @@
-# Handel
+# Handel Network
 
-An agent that buys raw material and costs quotes for small factories. Tech4Bharat 2026, problem 4.1.
+An industrial B2B network in which every business has its own loyal AI agent. Factories buy material at true landed cost and cost their quotes; suppliers keep live rate cards and answer requests; buyers find nearby verified sellers; job-work units win subcontracting gigs; payments sit with a licensed escrow partner until delivery and inspection. Handel earns the same fee whoever wins, so its agents never favour anyone.
 
-Design docs: [`docs/`](docs/). Start with [`04-implementation-plan.md`](docs/04-implementation-plan.md).
+**Docs:** start with [`docs/00-overview.md`](docs/00-overview.md), then [`01-requirements.md`](docs/01-requirements.md), [`02-specification.md`](docs/02-specification.md), [`03-architecture.md`](docs/03-architecture.md) and [`04-implementation-plan.md`](docs/04-implementation-plan.md) (current status in §2).
 
 ## Quick start
 
@@ -29,10 +29,10 @@ HANDEL_TEST_DATABASE_URL=postgresql+asyncpg://handel:handel@localhost:5432/hande
 |---|---|---|
 | `handel/domain/` | State machines, rules engines, policy, models. Pure Python. | stdlib, Pydantic |
 | `handel/application/` | Use cases and agent orchestration | domain, ports |
-| `handel/ports/` | Interfaces: channel, speech, llm, storage, clock | domain |
-| `handel/adapters/` | Implementations: Telegram, Sarvam, LLMs, Postgres, S3, in-memory fakes, fixtures | ports, domain, application |
-| `handel/interfaces/` | FastAPI routes and worker entry points | everything |
-| `handel/evals/` | Offline evaluation harness (T-1..T-6) | — |
+| `handel/ports/` | Interfaces: channel, speech, llm, storage, clock (escrow, verification, logistics, geo and anchor arrive in Ph0–Ph1) | domain |
+| `handel/adapters/` | Implementations: chat channels, Sarvam, LLMs, Postgres, S3, partners, in-memory fakes, fixtures | ports, domain, application |
+| `handel/interfaces/` | FastAPI routes, web app, worker entry points | everything |
+| `handel/evals/` | Offline evaluation harness (spec §14) | — |
 | `prompts/` | Versioned prompts, `prompts/<task>/vN.md` | — |
 | `migrations/` | Alembic migrations, each reversible | — |
 
@@ -43,5 +43,9 @@ HANDEL_TEST_DATABASE_URL=postgresql+asyncpg://handel:handel@localhost:5432/hande
 `HANDEL_MODEL_MODE` controls the LLM and speech ports:
 
 - `replay` (default): recorded fixtures only. A missing fixture is an error. CI always uses this.
-- `record`: call the live provider and save the answer to `tests/fixtures/`. Spends free-tier quota.
+- `record`: call the live provider and save the answer to `tests/fixtures/`. Spends money on the provider account.
 - `live`: call the live provider, save nothing.
+
+## Environments
+
+`HANDEL_ENV` is one of `local`, `test`, `staging` or `production` (architecture §11.2).

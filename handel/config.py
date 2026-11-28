@@ -17,14 +17,14 @@ class Environment(StrEnum):
     LOCAL = "local"
     TEST = "test"
     STAGING = "staging"
-    PROD_DEMO = "prod-demo"
+    PRODUCTION = "production"
 
 
 class ModelMode(StrEnum):
     """How the LLM and speech ports behave (architecture §11.2, §12.4).
 
     - ``replay``: answer only from recorded fixtures; a missing fixture is an error.
-      Default everywhere except when someone deliberately spends free-tier quota.
+      Default everywhere; the other modes are chosen deliberately because they spend money.
     - ``record``: call the live provider and save the answer as a fixture.
     - ``live``: call the live provider, save nothing.
     """

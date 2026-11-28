@@ -1,7 +1,7 @@
 """Worker service (architecture §2.2): heartbeat, job runner, outbox dispatcher, timer scheduler.
 
-P3 registers the case handlers and the Telegram/relay channels; until then the runner and
-dispatcher have nothing registered and stay idle, while the scheduler already fires timers.
+Case handlers and channels are registered by the buy loop (build plan W0.3). Until then
+the runner and dispatcher stay idle, while the scheduler already fires timers.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Fixture store: recorded answers from paid/limited APIs, replayed in CI and in demo replay mode.
+"""Fixture store: recorded model and speech answers, replayed in CI and local development.
 
 Layout: ``<root>/<port>/<task>/<key>.json`` where ``key`` is a SHA-256 of the canonical
 request. Files are plain JSON so they can be reviewed in pull requests.

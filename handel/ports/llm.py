@@ -43,8 +43,8 @@ async def extract[T: BaseModel](
 ) -> T:
     """Run an extraction and validate it against ``schema``.
 
-    P0 behaviour: one call, strict validation. Retry-with-error, provider fallback and
-    "ask a person" arrive with the gateway in P4.
+    One call, strict validation. Retry-with-error, provider fallback and "ask a person"
+    arrive with the model gateway (build plan W0.4).
     """
     response = await llm.complete(
         request.model_copy(update={"output_schema": schema.__name__}), image

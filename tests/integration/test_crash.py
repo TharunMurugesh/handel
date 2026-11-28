@@ -1,4 +1,4 @@
-"""P2 gate: kill workers with SIGKILL mid-job 50 times; nothing is lost or done twice.
+"""H2 gate: kill workers with SIGKILL mid-job 50 times; nothing is lost or done twice.
 
 Checks:
 - every job's effect is committed exactly once (effects and ``done`` share a transaction);

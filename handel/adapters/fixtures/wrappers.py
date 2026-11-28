@@ -1,7 +1,7 @@
 """Record/replay wrappers around the LLM and speech ports (architecture §7.4, §12.2, §12.4).
 
 Wrap any real adapter. In ``replay`` mode the inner adapter is never called, so CI and
-local development spend no free-tier quota or Sarvam credit.
+local development call no provider and spend nothing.
 """
 
 from __future__ import annotations

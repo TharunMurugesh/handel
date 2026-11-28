@@ -27,7 +27,7 @@ NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 def unit(**kw: Any) -> Unit:
     base: dict[str, Any] = {
         "id": "U1",
-        "name": "Demo Fabricators",
+        "name": "Sample Fabricators",
         "itc_eligible": True,
         "cost_of_money_monthly": Decimal("0.015"),
     }
@@ -46,7 +46,7 @@ def need(**kw: Any) -> Need:
         "spec": "MS sheet 2 mm, 8×4",
         "quantity": Weight.of("2000"),
         "needed_by": date(2026, 12, 10),
-        "location": "Demo industrial estate",
+        "location": "Sample industrial estate",
     }
     return Need(**(base | kw))
 

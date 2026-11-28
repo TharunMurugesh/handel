@@ -1,4 +1,4 @@
-"""P2 gate: durable runtime on a real Postgres (set HANDEL_TEST_DATABASE_URL)."""
+"""H2 gate: durable runtime on a real Postgres (set HANDEL_TEST_DATABASE_URL)."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _msg(
     return outbox.OutboxMessage.from_outbound(
         OutboundMessage(
             to=Address(channel=ChannelKind.MEMORY, chat_id=chat),
-            text="Demo Fabricators needs 2 t MS sheet 2 mm…",
+            text="Sample Fabricators needs 2 t MS sheet 2 mm…",
             idempotency_key=key,
         ),
         unit_id="U1",
@@ -102,9 +102,9 @@ async def test_job_runs_once_and_effect_commits_with_done(engine: AsyncEngine) -
         )
 
     async with engine.begin() as conn:
-        await jobs.enqueue(conn, "demo", {"x": 1}, T0, idempotency_key="k1")
-        assert await jobs.enqueue(conn, "demo", {"x": 1}, T0, idempotency_key="k1") is None
-    runner = JobRunner(engine, clock, {"demo": handler}, LEASE)
+        await jobs.enqueue(conn, "sample_job", {"x": 1}, T0, idempotency_key="k1")
+        assert await jobs.enqueue(conn, "sample_job", {"x": 1}, T0, idempotency_key="k1") is None
+    runner = JobRunner(engine, clock, {"sample_job": handler}, LEASE)
     assert await runner.run_once() == 1
     assert await runner.run_once() == 0
     assert len(calls) == 1
@@ -123,8 +123,8 @@ async def test_failing_job_retries_with_backoff_then_gives_up(engine: AsyncEngin
         raise RuntimeError("provider down")
 
     async with engine.begin() as conn:
-        await jobs.enqueue(conn, "demo", {}, T0, idempotency_key="k", max_attempts=2)
-    runner = JobRunner(engine, clock, {"demo": boom}, LEASE)
+        await jobs.enqueue(conn, "sample_job", {}, T0, idempotency_key="k", max_attempts=2)
+    runner = JobRunner(engine, clock, {"sample_job": boom}, LEASE)
     assert await runner.run_once() == 1
     assert await runner.run_once() == 0
     clock.advance(timedelta(seconds=2))
@@ -140,16 +140,19 @@ async def test_expired_lease_is_reclaimed_and_old_worker_cannot_complete(
     engine: AsyncEngine,
 ) -> None:
     async with engine.begin() as conn:
-        await jobs.enqueue(conn, "demo", {}, T0)
+        await jobs.enqueue(conn, "sample_job", {}, T0)
     async with engine.begin() as conn:
-        stale = await jobs.claim(conn, "worker-a", T0, timedelta(seconds=10), ("demo",))
+        stale = await jobs.claim(conn, "worker-a", T0, timedelta(seconds=10), ("sample_job",))
     assert stale is not None
     async with engine.begin() as conn:
         assert (
-            await jobs.claim(conn, "worker-b", T0 + timedelta(seconds=5), LEASE, ("demo",)) is None
+            await jobs.claim(conn, "worker-b", T0 + timedelta(seconds=5), LEASE, ("sample_job",))
+            is None
         )
     async with engine.begin() as conn:
-        fresh = await jobs.claim(conn, "worker-b", T0 + timedelta(seconds=11), LEASE, ("demo",))
+        fresh = await jobs.claim(
+            conn, "worker-b", T0 + timedelta(seconds=11), LEASE, ("sample_job",)
+        )
     assert fresh is not None and fresh.attempts == 2
     with pytest.raises(jobs.LeaseLostError):
         async with engine.begin() as conn:

@@ -1,6 +1,6 @@
 {
   "about": "Q-03 landed-cost correctness: 20 hand-worked cases (spec §14). Amounts in rupees per kg. Rounding: each component rounded once to the paisa, half away from zero; effective = sum of rounded components.",
-  "status": "DRAFT: written by the implementer. The P1 gate needs a teammate to re-derive every 'expected' value by hand, then fill 'verified_by' and 'verified_on'.",
+  "status": "DRAFT: written by the implementer. The H1 gate (Q-03) needs a teammate to re-derive every 'expected' value by hand, then fill 'verified_by' and 'verified_on'.",
   "verified_by": null,
   "verified_on": null,
   "defaults": {

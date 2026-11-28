@@ -1,4 +1,4 @@
-"""P2 runtime: Buy-loop tables, workflow infrastructure, governance, row-level security.
+"""H2 runtime: Buy-loop tables, workflow infrastructure, governance, row-level security.
 
 Revision ID: 0002
 Revises: 0001

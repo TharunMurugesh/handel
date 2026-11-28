@@ -1,7 +1,7 @@
 [project]
 name = "handel"
 version = "0.0.1"
-description = "Handel: an agent that buys raw material and costs quotes for small factories (Tech4Bharat 2026, problem 4.1)"
+description = "Handel Network: an industrial B2B network in which every business has its own AI agent"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [

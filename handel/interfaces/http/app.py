@@ -1,4 +1,4 @@
-"""API service (architecture §2.2). P0: health endpoints only."""
+"""API service (architecture §2.2): health endpoints; routes arrive with the application layer."""
 
 from __future__ import annotations
 

@@ -40,7 +40,6 @@ RLS_TABLES = (
 UPGRADE = f"""
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- ---------- identity and tenancy ----------
 CREATE TABLE core.unit (
     id text PRIMARY KEY,
     name text NOT NULL,
@@ -87,7 +86,6 @@ CREATE TABLE core.channel_identity (
     UNIQUE (channel, handle)
 );
 
--- ---------- cases ----------
 CREATE TABLE cases.need (
     id text PRIMARY KEY,
     unit_id text NOT NULL REFERENCES core.unit(id),
@@ -150,7 +148,6 @@ CREATE TABLE cases.approval (
     used_at timestamptz
 );
 
--- ---------- privacy ----------
 CREATE TABLE privacy.consent (
     id bigserial PRIMARY KEY,
     unit_id text NOT NULL REFERENCES core.unit(id),
@@ -164,7 +161,6 @@ CREATE TABLE privacy.consent (
 );
 CREATE INDEX consent_lookup ON privacy.consent (party_type, party_id, purpose);
 
--- ---------- workflow infrastructure ----------
 CREATE TABLE ops.inbound_event (
     id bigserial PRIMARY KEY,
     channel text NOT NULL,
@@ -248,7 +244,6 @@ CREATE TABLE ops.model_call (
     created_at timestamptz NOT NULL
 );
 
--- ---------- audit: append-only, hash-chained ----------
 CREATE TABLE ops.audit_event (
     id bigserial PRIMARY KEY,
     unit_id text,
@@ -270,7 +265,6 @@ $$;
 CREATE TRIGGER audit_event_append_only BEFORE UPDATE OR DELETE ON ops.audit_event
     FOR EACH ROW EXECUTE FUNCTION ops.audit_event_is_append_only();
 
--- ---------- application role + row-level security ----------
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{APP_ROLE}') THEN
@@ -282,7 +276,7 @@ GRANT {APP_ROLE} TO CURRENT_USER;
 GRANT USAGE ON SCHEMA core, cases, network, privacy, ops TO {APP_ROLE};
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA core, cases, privacy TO {APP_ROLE};
 GRANT SELECT, INSERT ON ops.audit_event, ops.outbox, ops.job TO {APP_ROLE};
-GRANT SELECT, INSERT, UPDATE ON ops.timer TO {APP_ROLE};  -- cancel timers
+GRANT SELECT, INSERT, UPDATE ON ops.timer TO {APP_ROLE};
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA core, cases, privacy, ops TO {APP_ROLE};
 """
 

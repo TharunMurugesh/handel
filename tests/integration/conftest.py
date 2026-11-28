@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCHEMAS = ("core", "cases", "network", "privacy", "ops")
+SCHEMAS = ("core", "cases", "network", "privacy", "ops", "money")
 PHONE_ENC_KEY = "test-encryption-key-0123456789"
 PHONE_HASH_KEY = "test-hash-key-abcdefghijklmnop"
 

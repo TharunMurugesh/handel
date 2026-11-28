@@ -69,10 +69,10 @@ def test_installed_environment_passes() -> None:
 def test_secret_scan_catches_real_looking_secrets() -> None:
     planted = "\n".join(
         [
-            "HANDEL_ANTHROPIC_API_KEY=sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx",
-            "token = 1234567890:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw",
-            "-----BEGIN RSA PRIVATE KEY-----",
-            'db_password = "S3cr3tValueThatIsLong"',
+            "HANDEL_ANTHROPIC_API_KEY=" + "sk-" + "ant-api03-AbCdEfGhIjKlMnOpQrStUvWx",
+            "token = 1234567890:" + "AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw",
+            "-----BEGIN RSA " + "PRIVATE KEY-----",
+            "db_pass" + 'word = "S3cr3tValueThatIsLong"',
         ]
     )
     found = sec.findings_in("planted.env", planted)

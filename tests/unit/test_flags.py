@@ -7,8 +7,9 @@ from typing import Any
 
 import pytest
 
-from handel.config import Environment, PaymentsMode, Provider, Settings
+from handel.config import Environment, Provider, Settings
 from handel.flags import Flag, FlagFileError, Flags
+from handel.ports.payments import PaymentsMode
 
 
 def make(**kw: Any) -> Settings:

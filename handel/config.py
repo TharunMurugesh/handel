@@ -21,6 +21,8 @@ from pathlib import Path
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from handel.ports.payments import PaymentsMode
+
 
 class Environment(StrEnum):
     LOCAL = "local"
@@ -72,16 +74,6 @@ class StorageBackend(StrEnum):
     S3 = "s3"
 
 
-class PaymentsMode(StrEnum):
-    """REL-01. ``direct``: unprotected payments between the parties, recorded in Handel's
-    own ledger. ``simulator``: Handel's own escrow simulator (tests, staging).
-    ``partner``: a licensed escrow partner behind the payments port."""
-
-    DIRECT = "direct"
-    SIMULATOR = "simulator"
-    PARTNER = "partner"
-
-
 class OtpProvider(StrEnum):
     """REL-05. ``telegram`` confirms login through the verified Telegram identity."""
 
@@ -121,6 +113,8 @@ class Settings(BaseSettings):
     storage_backend: StorageBackend = StorageBackend.FILESYSTEM
     storage_dir: Path = Path("var/storage")
     anchor_dir: Path = Path("var/anchors")
+    anchor_replica_dir: Path | None = None
+    anchor_signing_key: SecretStr = SecretStr("")
     s3_endpoint_url: str = ""
     s3_bucket: str = "handel-media"
     s3_access_key: SecretStr = SecretStr("")
@@ -160,7 +154,7 @@ class Settings(BaseSettings):
     vobiz_number: str = ""
     public_base_url: str = ""
 
-    @field_validator("flags_file", mode="before")
+    @field_validator("flags_file", "anchor_replica_dir", mode="before")
     @classmethod
     def _blank_path_is_none(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
@@ -210,7 +204,7 @@ class Settings(BaseSettings):
         if self.calls_enabled:
             require("vobiz_auth_id", "vobiz_auth_token", "vobiz_number", "public_base_url")
         if self.env is Environment.PRODUCTION:
-            require("phone_encryption_key", "phone_hash_key")
+            require("phone_encryption_key", "phone_hash_key", "anchor_signing_key")
         return need
 
     def production_problems(self) -> list[str]:

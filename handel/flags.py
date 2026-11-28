@@ -20,7 +20,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from handel.config import LLMFamily, PaymentsMode, Provider, Settings, SpeechFamily
+from handel.config import LLMFamily, Provider, Settings, SpeechFamily
+from handel.ports.payments import PaymentsMode
 
 
 class Flag(StrEnum):

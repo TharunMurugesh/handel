@@ -13,12 +13,12 @@ from handel.config import (
     LLMFamily,
     ModelMode,
     OtpProvider,
-    PaymentsMode,
     Provider,
     Settings,
     SpeechFamily,
     StorageBackend,
 )
+from handel.ports.payments import PaymentsMode
 
 
 def make(**kw: Any) -> Settings:
@@ -120,6 +120,7 @@ def test_a_complete_production_configuration_passes() -> None:
         model_mode=ModelMode.LIVE,
         phone_encryption_key="e",
         phone_hash_key="h",
+        anchor_signing_key="a",
         llm_self_hosted_base_url="http://llm:8000/v1",
         llm_self_hosted_model="open-model",
         speech_self_hosted_base_url="http://speech:9000",

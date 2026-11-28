@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Product** | Handel Network (see [`00-overview.md`](00-overview.md)) |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-11-28 |
 | **Replaces** | v0.1.3 (Tech4Bharat 2026 hackathon requirements) |
-| **Related** | [`02-specification.md`](02-specification.md) v1.0 · [`03-architecture.md`](03-architecture.md) v1.0 · [`04-implementation-plan.md`](04-implementation-plan.md) v1.0 · [`00-evidence.md`](00-evidence.md) · [`review-fixes.md`](review-fixes.md) |
+| **Related** | [`02-specification.md`](02-specification.md) v1.1 · [`03-architecture.md`](03-architecture.md) v1.1 · [`04-implementation-plan.md`](04-implementation-plan.md) v1.1 · [`05-build-plan.md`](05-build-plan.md) · [`00-evidence.md`](00-evidence.md) · [`review-fixes.md`](review-fixes.md) · [`external-dependencies.md`](external-dependencies.md) |
 
 ### Change log
 
@@ -14,6 +14,7 @@
 |---|---|
 | 0.1 – 0.1.3 | Hackathon requirements (problem statement 4.1): buying, quoting, reach, pooling, agentic, boundaries, operating conditions, privacy, field research, evaluation |
 | **1.0** | **Business product.** Hackathon constraints (HC) and evaluation criteria (EV) retired. Field research (FD) replaced by evidence and validation (EVD). Added: business rules and trust charter (BIZ), catalogue (FR-CAT), requests and bids (FR-RFQ), seller agent (FR-SELL), subcontracting gigs (FR-GIG), compliance and competency (FR-TRUST), payments and escrow (FR-PAY), logistics (FR-LOG), finance (FR-FIN), quality and disputes (FR-DSP), accounts (FR-ACC), security (SEC), legal and regulatory (LEG), success metrics (KPI), phases. All design-review fixes V-01 to V-25 folded in. Existing IDs kept unchanged so code and tests still trace. |
+| **1.1** | **Build-own policy.** Added BIZ-13 (proprietary core), NF-15 (offline-capable development), FR-PAY-09 (own ledger) and FR-PAY-10 (direct-payment proof and confirmation); relaxations REL-01 to REL-07 listed in §19. FR-TRUST-01 is own verification; FR-LOG-01/02 use Handel's own transporter network; FR-PAY-01, FR-PAY-06 and FR-PAY-07 put the own ledger and direct payments first, with partner escrow under REL-01; DT-06 lists only the relaxations in use. DT-07 and SEC-09 move to Ph0 (they are scheduled there in the build plan). §16 corrected to match the requirement rows; §18 recounted. |
 
 ---
 
@@ -35,6 +36,7 @@ This document lists what Handel must do. It says **what**, not **how**: behaviou
 | **EVD** | Evidence register: desk research, public online cases, pilot data | [`00-evidence.md`](00-evidence.md) |
 | **PLAN** | Business plan decisions, 2026-11-28 (products A–J, trust charter, fee model, phases) | [`00-overview.md`](00-overview.md) |
 | **REV** | Design review findings V-01 to V-25 | [`review-fixes.md`](review-fixes.md) |
+| **BOP** | Build-own policy, 2026-11-28: Handel's own code and data do the work; outside services only under REL-01 to REL-07 | §19, [`external-dependencies.md`](external-dependencies.md) |
 | **LAW-DPDP** | Digital Personal Data Protection Act, 2023, and its Rules | Government of India |
 | **LAW-PA** | RBI Master Direction on Regulation of Payment Aggregators (2025, updated 11 Nov 2026), including escrow account rules | rbi.org.in |
 | **LAW-PACB** | RBI regulation of Payment Aggregators – Cross Border (PA-CB) | rbi.org.in |
@@ -66,8 +68,9 @@ This document lists what Handel must do. It says **what**, not **how**: behaviou
 | FR-GIG | Subcontracting gigs | DT | Data, consent and privacy |
 | SEC | Security | LEG | Legal and regulatory |
 | EVD | Evidence and validation | KPI | Success metrics |
+| REL | Allowed relaxations (outside services) | | |
 
-**Retired IDs** (kept here so old references resolve): HC-01 to HC-08 (hackathon constraints), EV-T1 to EV-T4 and EV-E1 to EV-E5 (judging criteria), FD-01 to FD-08 (replaced by EVD-01 to EVD-06; see §15).
+**Retired IDs** (kept here so old references resolve): HC-01 to HC-08 (hackathon constraints), EV-T1 to EV-T4 and EV-E1 to EV-E5 (judging criteria), FD-01 to FD-08 (replaced by EVD-01 to EVD-06; see §14).
 
 **AC** means acceptance criteria: the testable condition that shows a requirement is met.
 
@@ -122,6 +125,7 @@ Existing platforms either sell leads (directories), act as the seller or lender 
 | BIZ-10 | **Data is never sold.** Any data product (price index, analytics) is anonymised, aggregated and based on consent. | See DT-08. Data products exist only behind consent flags. | Must | Ph3 |
 | BIZ-11 | Any **referral or partner fee** Handel earns (finance, logistics, escrow handling) is shown to the user before they choose. | The fee and who pays it appear on the screen where the user picks the partner. | Must | Ph1 |
 | BIZ-12 | **Business-to-business only.** Every account is a business (GSTIN, Udyam or other business proof). | Onboarding rejects accounts without business proof (FR-TRUST-01). | Must | Ph1 |
+| BIZ-13 | **Proprietary core.** Handel's core behaviour (rules engines, agents, workflows, scores, ledger, catalogue, network) is Handel's own code on infrastructure Handel controls, and all business data lives in Handel's own database. Outside services are used only under the relaxations REL-01 to REL-07 (§19), each behind a port with an in-memory fake, holding no business logic and no only copy of business data. | Every outside call goes through a port listed in `external-dependencies.md`; an architecture test fails if a vendor SDK is imported outside its own adapter; the full stack runs with no external keys (NF-15). | Must | Ph0 |
 
 ## 7. Functional requirements
 
@@ -231,7 +235,7 @@ Existing platforms either sell leads (directories), act as the seller or lender 
 
 | ID | Requirement | Acceptance criteria | Priority | Phase |
 |---|---|---|---|---|
-| FR-TRUST-01 | Every account passes **business identity checks** against official records (GST, PAN, Udyam, MCA as applicable), for buyers and sellers alike. | Each account shows which checks passed, their source and date. | Must | Ph1 |
+| FR-TRUST-01 | Every account passes **Handel's own business identity checks**, for buyers and sellers alike: GSTIN and PAN format and checksum validation; uploaded documents read by Handel's own OCR and extraction; name and address cross-matched across documents; operator review in the console; site or video verification; and manual checks of official public portals by operators, within those portals' terms (no scraping). An official-record API would need its own REL entry first. | Each account shows which checks passed, how (checksum, document, operator, site, portal), who checked and when. | Must | Ph1 |
 | FR-TRUST-02 | Profiles carry a **verification level** (self-declared, document-verified, site-verified), shown wherever the unit appears. | Level shown on every listing, bid and gig. | Must | Ph1 |
 | FR-TRUST-03 | **Capability and capacity** (machines, processes, sizes, monthly capacity) can be verified by documents, photos or video, or a site visit by a local operator. | Each capability line shows how it was verified. | Must | Ph2 |
 | FR-TRUST-04 | **Scores are built only from completed transactions on the network**: on-time delivery, spec accuracy, disputes and their outcomes, response rate, and payment behaviour for buyers. | Every score component links to the transactions behind it. | Must | Ph2 |
@@ -245,21 +249,23 @@ Existing platforms either sell leads (directories), act as the seller or lender 
 
 | ID | Requirement | Acceptance criteria | Priority | Phase |
 |---|---|---|---|---|
-| FR-PAY-01 | Buyer payments for network orders are held in an **escrow account operated by an RBI-authorised payment aggregator or bank** (BIZ-05, LEG-02). | No order payment passes through an account Handel controls. | Must | Ph1 |
+| FR-PAY-01 | Every network order's money is recorded in **Handel's own ledger** (FR-PAY-09). Until escrow volume justifies a partner, the parties pay each other directly (FR-PAY-06, FR-PAY-10). When funds are held, they are held only in an **escrow account operated by an RBI-authorised payment aggregator or bank** (REL-01, BIZ-05, LEG-02). | No order payment passes through an account Handel controls; every order has a ledger book. | Must | Ph1 |
 | FR-PAY-02 | Handel's role is to **instruct** the partner: when to release, refund or split, according to the order's agreed rules. | Every instruction is logged with the event that triggered it. | Must | Ph1 |
 | FR-PAY-03 | Funds are released to the seller on **delivery confirmation plus the inspection window**, or earlier if the buyer accepts; a dispute pauses release (FR-DSP). | Release happens only under the agreed rule or a recorded approval. | Must | Ph1 |
 | FR-PAY-04 | Gig payments are released **per milestone** (FR-GIG-05). | Each release references its milestone approval. | Must | Ph2 |
 | FR-PAY-05 | Handel's fee is **deducted at release** according to the published schedule (BIZ-01) and invoiced separately. | Fee shown to both parties before the order is placed. | Must | Ph1 |
-| FR-PAY-06 | Orders paid **outside escrow** (cash or direct transfer at pickup, for example) are allowed but labelled "unprotected", and get no payment protection. | Label shown at checkout and on the order. | Should | Ph1 |
-| FR-PAY-07 | Every payment event is **reconciled** daily against the partner's records. | Mismatches raise an alert and block further releases for that order. | Must | Ph1 |
+| FR-PAY-06 | Orders paid **directly between the parties** (UPI, bank transfer, or cash at pickup) are labelled "unprotected" and get no payment protection. This is the default until a REL-01 escrow partner is live. | Label shown at checkout and on the order; the ledger book is marked unprotected. | Must | Ph1 |
+| FR-PAY-07 | Every payment event is **reconciled** daily: escrow orders against the partner's (or the own simulator's) statement, direct orders against the recorded proofs and confirmations. | Mismatches raise an alert and block further releases for that order. | Must | Ph1 |
 | FR-PAY-08 | **Cross-border** payments go only through a partner authorised as a cross-border payment aggregator (LEG-03). | No cross-border flow without such a partner. | Must | Ph4 |
+| FR-PAY-09 | Handel keeps its **own double-entry ledger** in integer paise for every order: amounts due, paid, held, released, refunded and fees (spec §8.16). Release rules RULE-E1 to RULE-E6 run on it whatever the payment mode. | Every journal balances; balances are derived, never stored; the database refuses unbalanced or edited journals. | Must | Ph1 |
+| FR-PAY-10 | For a **direct payment**, the buyer uploads proof (UPI reference, bank slip or receipt photo) and the **seller confirms** receipt; only then does the ledger record the payment. | No direct payment is recorded without proof and the seller's confirmation. | Must | Ph1 |
 
 ### 7.11 Logistics (FR-LOG)
 
 | ID | Requirement | Acceptance criteria | Priority | Phase |
 |---|---|---|---|---|
-| FR-LOG-01 | Handel gets **delivery quotes** from logistics partners and transporters for an order's route and load. | Quote appears in the order's total for door delivery (FR-CAT-05). | Must | Ph1 |
-| FR-LOG-02 | The buyer can **book** delivery through Handel and track it. | Booking and tracking status visible on the order. | Should | Ph2 |
+| FR-LOG-01 | Handel gets **delivery quotes** from its **own transporter network**: transporters join as units and bid on freight requests through Handel's own request-and-bid flow (M-18). | Quote appears in the order's total for door delivery (FR-CAT-05). | Must | Ph1 |
+| FR-LOG-02 | The buyer can **book** a network transporter through Handel and track the delivery through order states updated by the transporter. | Booking and tracking status visible on the order. | Should | Ph2 |
 | FR-LOG-03 | For own-vehicle collection, the seller sets a **loading slot**, and the vehicle and driver details are shared with consent. | Slot and vehicle shown to both sides. | Should | Ph1 |
 | FR-LOG-04 | Loads for pooled purchases can be **combined**; transporters can be offered **return loads**. | Combined or return-load offers reach matching transporters. | Could | Ph3 |
 | FR-LOG-05 | Handel never owns vehicles; any logistics fee to Handel is fixed per booking and disclosed (BIZ-11). | Fee shown before booking. | Must | Ph1 |
@@ -332,6 +338,7 @@ All **Must**, from Ph0.
 | NF-12 | **Availability.** | Production availability target and error budget defined and monitored (arch §12.3). | Must | Ph1 |
 | NF-13 | **Cost per completed order** is measured and kept well below the fee earned on it. | `cost_per_completed_case` reported per task and per order type (REV V-25). | Must | Ph0 |
 | NF-14 | **Scales cluster by cluster** without redesign. | Capacity plan in arch §11.3 holds at the next cluster's expected volume. | Should | Ph3 |
+| NF-15 | **Offline-capable development.** The full stack (database, storage, api, worker) runs with no external keys, on in-memory fakes, Handel's own implementations and recorded fixtures. | `docker compose up` on a fresh clone with no `.env` reaches `/health/ready` = 200; CI makes no live external calls. | Must | Ph0 |
 
 ## 11. Data, consent and privacy (DT)
 
@@ -342,8 +349,8 @@ All **Must**, from Ph0.
 | DT-03 | **Simulated or sample data is clearly labelled** wherever shown. | PLAN | Must | Ph0 |
 | DT-04 | An audit trail of every agent action and every approval. | AG-06, BD | Must | Ph0 |
 | DT-05 | **DPDP compliance:** notice in the person's language; withdrawable consent; access, correction and erasure; named grievance contact; use only for the stated purpose. | LAW-DPDP | Must | Ph0 |
-| DT-06 | Every **processor** that receives personal data is named in the notice (LLM, speech, telephony, observability, database and storage providers, escrow and logistics partners), or personal data is scrubbed before it reaches them. | REV V-19 | Must | Ph0 |
-| DT-07 | Erasure works without breaking the audit chain: personal data in audit payloads is kept separately under a per-person key, and erasure deletes that key. | REV V-16 | Must | Ph1 |
+| DT-06 | Every **processor** that receives personal data is named in the notice, or personal data is scrubbed before it reaches it. Processors are only the relaxations in use (REL-01 to REL-07, `external-dependencies.md`), such as a hosted model or speech API, chat platforms, an SMS gateway, telephony, the infrastructure host and an escrow partner. Self-hosted services on Handel's own infrastructure are not third-party processors. | REV V-19, BOP | Must | Ph0 |
+| DT-07 | Erasure works without breaking the audit chain: personal data in audit payloads is kept separately under a per-person key, and erasure deletes that key. | REV V-16 | Must | Ph0 |
 | DT-08 | Cross-unit aggregates (benchmarks, price index) use at least 5 data points from at least 3 distinct units, exclude the requesting unit's own data, and are rounded. | REV V-17 | Must | Ph3 |
 | DT-09 | Drawings shared with other units (referrals, gigs) have title blocks, logos and file metadata removed; the owner previews and approves exactly what is shared. If removal fails, only the structured spec is shared. | REV V-18 | Must | Ph1 |
 | DT-10 | Retention periods are defined per data type and enforced automatically. | LAW-DPDP | Must | Ph1 |
@@ -360,7 +367,7 @@ All **Must**, from Ph0.
 | SEC-06 | Quotes received by **owner relay** are labelled *sender unverified*; two-sided confirmation is marked not applicable for them. Relay tags are signed and bound to case and supplier. | REV V-12 | Must | Ph0 |
 | SEC-07 | On calls, the spoken-output guard blocks **commitment phrases** as well as unchecked numbers; steps near an award use fixed wording. | REV V-13 | Must | Ph2 |
 | SEC-08 | **Tenant isolation** is enforced in the database for every table with a unit ID; cross-unit features use a separate narrow role and read-only views. | REV V-14 | Must | Ph0 |
-| SEC-09 | The audit hash chain is **anchored outside the database** at regular intervals and can be verified against the anchors. | REV V-15 | Must | Ph1 |
+| SEC-09 | The audit hash chain is **anchored outside the database** at regular intervals, to a write-once location Handel controls, and can be verified against the signed anchors. | REV V-15 | Must | Ph0 |
 | SEC-10 | Awards and order confirmations are **idempotent**; a duplicate message can never create a second award or order. | REV V-20 | Must | Ph0 |
 | SEC-11 | Bid feedback defaults to a **rank band only**; an exact "price to beat" is an owner opt-in with a disclosure. | REV V-23 | Must | Ph1 |
 | SEC-12 | Third-party text, speech and images are **data, never instructions**: the planner and intent classifier receive only structured fields. | REV V-07 | Must | Ph0 |
@@ -408,13 +415,15 @@ All **Must**, from Ph0.
 
 ## 16. Phases at a glance
 
-| Phase | Requirement groups that become Must |
-|---|---|
-| **Ph0 Foundation** | FR-BUY core (01–07, 10), FR-QUO (01–06, 08–10), AG, BD-01–04, NF-01–06, 08–09, 13, DT-01–06, SEC-01, 02, 04, 06, 08, 10, 12, LEG-01, EVD-01–04, BIZ-02, 06, 08, 09 |
-| **Ph1 Cluster MVP** | FR-CAT, FR-RFQ, FR-SELL, FR-BUY-08, 09, 11, 14–17, FR-MKT, FR-TRUST-01, 02, 06, 09, FR-PAY-01–03, 05–07, FR-LOG-01, 03, 05, FR-DSP-01–04, FR-ACC, NF-07, 10–12, DT-07, 09, 10, SEC-03, 09, 11, 13, 14, LEG-02, 04–06, 08, remaining BIZ |
-| **Ph2 Gigs and trust** | FR-GIG, FR-TRUST-03–05, 07, 08, FR-PAY-04, FR-LOG-02, FR-DSP-05, FR-POOL, FR-BUY-13, SEC-05, 07, LEG-07 |
-| **Ph3 Scale** | FR-BUY-12, FR-FIN, FR-LOG-04, FR-GIG-07, FR-CAT-09, DT-08, NF-14, BIZ-10 |
-| **Ph4 Cross-border** | FR-PAY-08, LEG-03 |
+Each requirement applies from the phase it is tagged with. This table is generated from the rows above; if they disagree, the rows win.
+
+| Phase | Must | Should | Could |
+|---|---|---|---|
+| **Ph0 Foundation** | BIZ-02, 06, 08–09, 13; FR-BUY-01–07; FR-QUO-01–05, 08–10; FR-ACC-03; AG-01–07; BD-01–04; NF-01–06, 09, 13, 15; DT-01–07; SEC-01–02, 04, 06, 08–10, 12; LEG-01; EVD-01–04 | FR-BUY-10; FR-QUO-06, 11; FR-MKT-02; NF-08 | — |
+| **Ph1 Cluster MVP** | BIZ-01, 03–05, 11–12; FR-BUY-15–17; FR-MKT-01, 03; FR-CAT-01–08; FR-RFQ-01–06; FR-SELL-01–02, 04; FR-TRUST-01–02, 06, 09; FR-PAY-01–03, 05–07, 09–10; FR-LOG-01, 05; FR-DSP-01–04; FR-ACC-01; BD-05; NF-07, 11–12; DT-09–10; SEC-03, 11, 13–14; LEG-02, 04–06, 08; EVD-05 | FR-BUY-08–09, 11, 14; FR-QUO-07; FR-RFQ-07; FR-SELL-03; FR-LOG-03; FR-ACC-02; NF-10; EVD-06 | — |
+| **Ph2 Gigs and trust** | BIZ-07; FR-GIG-01–05, 08; FR-TRUST-03–05, 07; FR-PAY-04; FR-DSP-05; SEC-05, 07; LEG-07 | FR-BUY-13; FR-POOL-01–02; FR-SELL-05; FR-GIG-06; FR-TRUST-08; FR-LOG-02 | — |
+| **Ph3 Scale** | BIZ-10; FR-FIN-03; DT-08 | FR-BUY-12; NF-14 | FR-CAT-09; FR-GIG-07; FR-LOG-04; FR-FIN-01–02 |
+| **Ph4 Cross-border** | FR-PAY-08; LEG-03 | — | — |
 
 ## 17. Open questions
 
@@ -429,12 +438,16 @@ All **Must**, from Ph0.
 | OQ-07 | Whether owners trust an agent to negotiate, and within what limits | EVD-06, pilot |
 | OQ-08 | Which chat apps owners and suppliers will actually use | EVD-06 |
 | OQ-09 | IP position of hackathon-period work under the organisers' published terms | LEG-01 |
+| OQ-10 | Which open-weight LLM and Indic ASR/TTS models meet spec §14 targets, under licences that allow commercial use | Self-hosted model spike (build plan §7) |
+| OQ-11 | GPU sizing and hosting for self-hosted models in an Indian region | Self-hosted model spike |
+| OQ-12 | Whether finance (FR-FIN), ONDC and any official-record verification API need new REL entries, and on what terms | Before Ph3 work starts |
+| OQ-13 | Which official public portals operators may check by hand, and what each portal's terms allow | Operator playbook for W1.7 |
 
 ## 18. Summary
 
 | Group | Must | Should | Could |
 |---|---|---|---|
-| BIZ | 12 | 0 | 0 |
+| BIZ | 13 | 0 | 0 |
 | FR-BUY | 10 | 7 | 0 |
 | FR-QUO | 8 | 3 | 0 |
 | FR-MKT | 2 | 1 | 0 |
@@ -444,16 +457,30 @@ All **Must**, from Ph0.
 | FR-SELL | 3 | 2 | 0 |
 | FR-GIG | 6 | 1 | 1 |
 | FR-TRUST | 8 | 1 | 0 |
-| FR-PAY | 7 | 1 | 0 |
+| FR-PAY | 10 | 0 | 0 |
 | FR-LOG | 2 | 2 | 1 |
 | FR-FIN | 1 | 0 | 2 |
 | FR-DSP | 5 | 0 | 0 |
 | FR-ACC | 2 | 1 | 0 |
 | AG | 7 | 0 | 0 |
 | BD | 5 | 0 | 0 |
-| NF | 11 | 3 | 0 |
+| NF | 12 | 3 | 0 |
 | DT | 10 | 0 | 0 |
 | SEC | 14 | 0 | 0 |
 | LEG | 8 | 0 | 0 |
 | EVD | 5 | 1 | 0 |
-| **Total** | **140** | **26** | **5** |
+| **Total** | **145** | **25** | **5** |
+
+## 19. Allowed relaxations (REL)
+
+Handel builds its core in-house (BIZ-13). An outside service may be used only where law or physics requires it, and only as listed here. Every relaxation sits behind a **port**, has an **in-memory fake** (and an in-house fallback where stated), keeps **no business logic** and **no only copy of business data** outside Handel, sends the **minimum data** needed, and is recorded with an exit plan in [`external-dependencies.md`](external-dependencies.md). Anything else needs a new REL entry with a reason before it is used.
+
+| ID | Relaxation | Why it can't be in-house | Constraint |
+|---|---|---|---|
+| REL-01 | Holding and moving customer money through a bank or an RBI-authorised payment aggregator | Holding customer funds needs RBI authorisation | Until escrow volume justifies a partner, orders are paid directly between the parties and recorded in the own ledger, labelled unprotected (FR-PAY-06, FR-PAY-10). The `payments` port and the own escrow simulator exist now, so a partner plugs in without changes elsewhere. Handel never receives customer funds (BIZ-05). |
+| REL-02 | Language model through a hosted API (currently Claude) | Training a frontier model in-house isn't feasible | Target: a self-hosted open-weight model behind an OpenAI-compatible server. The hosted API stays an adapter until the eval harness shows the self-hosted model meets each task family's target at acceptable cost. Redact and minimise (arch §10.3). |
+| REL-03 | Speech (STT/TTS) through a hosted API | Same, for Indian-language speech | Target: self-hosted open Indic ASR and TTS models with licences that allow commercial use. Hosted speech stays an adapter and fallback. Text-only always works. |
+| REL-04 | Message delivery on Telegram (and WhatsApp later) | Users are on these apps | Handel's own web app / PWA is the primary interface; chat apps only deliver messages. All conversation state stays in Handel. |
+| REL-05 | Phone OTP and SMS through an SMS gateway; transactional email through a relay | Telecom delivery needs a licensed operator; self-run mail isn't deliverable | Codes are generated and checked by Handel; login is confirmed through the verified Telegram identity or an email magic link first. Gateway behind the `otp` and `notify` ports. |
+| REL-06 | Commodity infrastructure: cloud VMs, managed Postgres, a domain and TLS | Running data centres isn't the business | Containers only; no vendor-specific queues, functions or databases. Data stays in an Indian region. |
+| REL-07 | Phone calls through a telephony provider (Ph2 or later) | Telephony needs a licensed operator | Off by default behind `calls_enabled` and the `calls` flag; only if the measured go/no-go passes. Not part of the core. |

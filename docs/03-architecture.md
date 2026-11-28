@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Product** | Handel Network |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-11-28 |
-| **Implements** | [`02-specification.md`](02-specification.md) v1.0 · [`01-requirements.md`](01-requirements.md) v1.0 |
-| **Related** | [`00-overview.md`](00-overview.md) · [`04-implementation-plan.md`](04-implementation-plan.md) v1.0 · [`review-fixes.md`](review-fixes.md) |
-| **Cost stance** | **Pay per use, measure everything.** Claude API (LLM), Sarvam (speech) and Vobiz (calls, Ph2) are paid per use; spend is metered per case and capped per day (§7.5). Hosting moves from free tiers in Ph0 to managed services in an Indian region from Ph1 (§11.1). Cost per completed order is a product metric (NF-13). |
+| **Implements** | [`02-specification.md`](02-specification.md) v1.1 · [`01-requirements.md`](01-requirements.md) v1.1 |
+| **Related** | [`00-overview.md`](00-overview.md) · [`04-implementation-plan.md`](04-implementation-plan.md) v1.1 · [`05-build-plan.md`](05-build-plan.md) · [`external-dependencies.md`](external-dependencies.md) · [`licenses.md`](licenses.md) · [`review-fixes.md`](review-fixes.md) |
+| **Cost stance** | **Build own, measure everything.** Handel's own code and data do the work (ADR-021). The few outside services allowed (REL-01 to REL-07) are paid per use, metered per case and capped per day (§7.5); hosted model and speech APIs are replaced by self-hosted open models task by task once the eval gate passes (§7.2). Hosting is commodity containers and Postgres in an Indian region (REL-06, §11.1). Cost per completed order is a product metric (NF-13). |
 
 ### Change log
 
@@ -16,6 +16,7 @@
 | 0.1 | First architecture (hackathon): ₹0 budget, free LLM tiers, Telegram + relay |
 | 0.2 | Claude API replaces free-tier LLMs (ADR-005); Sarvam on paid credit (ADR-006); Vobiz phone calls with a separate voice service (§6.2, ADR-011 to ADR-013); calling-rules compliance (§10.5) |
 | **1.0** | **Business product.** New bounded modules for catalogue, requests, orders, gigs, trust, payments, logistics, finance, disputes and accounts (§3); partner adapters for escrow, verification, logistics and maps (§6.3); web app (§6.4); order and escrow flow (§4.4); PostGIS for distance (§5); PII vault with per-person keys and external audit anchors (§5, §10); review fixes V-01 to V-25 placed in the design; production hosting, SLOs and backups (§11, §12); ADR-014 to ADR-020. Hackathon demo items replaced by release safety (§12.4). Section numbers kept for code references. |
+| **1.1** | **Build-own policy** (ADR-021): own verification, own transporter network, own ledger with direct payments first (ADR-022), own geo, own audit anchors, self-hosted object storage and observability; outside services only as relaxations REL-01 to REL-07 behind ports with fakes. ADR-005/006 revised to a self-hosted model and speech target behind an eval gate; ADR-015 deferred under REL-01. §6.3 becomes own modules plus relaxation adapters. Vendor SDKs may be imported only inside their own adapter (architecture test). |
 
 ---
 
@@ -33,14 +34,15 @@
 
 | Constraint | Consequence |
 |---|---|
-| Holding customer funds needs RBI payment-aggregator authorisation | **Partner escrow** (ADR-015): Handel stores instructions and state, never balances (§4.4, §6.3) |
-| Paid model and speech APIs | **Spend meters and daily caps** per provider, alerts at 80%, prompt and response caching, model routing by evals (§7.5) |
+| Holding customer funds needs RBI payment-aggregator authorisation | **Own ledger, direct payments first** (ADR-022); a licensed escrow partner later under REL-01 (ADR-015). Handel never holds funds (§4.4, §6.3) |
+| Hosted model and speech APIs (REL-02, REL-03) | **Self-hosted open models as the target**, switched in per task family when the eval gate passes; until then spend meters, daily caps, caching and model routing by evals (§7.2, §7.5) |
 | Live phone calls need fast turn-taking (spec NFS-14) | A **separate voice service** with a streaming pipeline, no transcoding (§6.2); calls arrive in Ph2 |
 | Indian calling rules (TRAI/DoT) | Disclosure and consent at call start, business hours only, own contacts only, regular Vobiz number; use case confirmed with the provider first (§10.5) |
-| Personal data goes to processors | Minimisation, short provider retention, **every processor named** in the notice or scrubbed before export (§10.3) |
+| Personal data goes to processors | Only relaxations are processors; minimisation, short provider retention, **every processor named** in the notice or scrubbed before export (§10.3) |
+| Proprietary core (BIZ-13) | **Build own** (ADR-021): every outside service is a relaxation behind a port with a fake; vendor SDKs only inside their adapter; the full stack runs offline (NF-15) |
 | Small founding team | **Modular monolith**, one language (Python; web pages server-rendered with HTMX), one database (Postgres), no Kubernetes until Ph3 at the earliest |
 | Telegram bots can't message first | Invite links forwarded by the owner, plus relay, web app and phone calls (spec §5.3, §5.6, §5.7) |
-| Releases must not break live money flows | Staged rollout, feature flags, migration discipline, partner sandboxes (§12.4) |
+| Releases must not break live money flows | Staged rollout, feature flags, migration discipline, the own escrow simulator (§12.4) |
 
 ## 2. Architecture at a glance
 
@@ -51,7 +53,7 @@
 - **Deterministic rules engine:** landed cost, ranking, optimality, bidding, costing, process time, rate builder, extraction checks, fees, escrow release, scoring, pooling and capability matching.
 - **LLM perception and language:** used only for extraction, understanding and message writing, never for arithmetic, scores or authority.
 - **A policy and approval gate** that every outbound action, money instruction and commitment must pass.
-- **Partner adapters** for money, verification, logistics and maps: Handel holds state and instructions, partners hold funds and run fleets.
+- **Own modules** for verification, logistics (transporter network), payments (own ledger) and distance; **relaxation adapters** only where law or physics requires an outside service (REL-01 to REL-07).
 
 > **Why not let an LLM run free in a loop?**
 > - Spec §11 forbids model-computed numbers and model-authorised actions.
@@ -81,11 +83,9 @@ flowchart LR
     VOBIZ[[Vobiz<br/>phone calls, Ph2]]
     SARVAM[[Sarvam AI]]
     LLM[[Claude API]]
-    ESC[[Escrow partner<br/>RBI-authorised PA / bank]]
-    KYB[[Verification service<br/>GST, PAN, Udyam, MCA]]
-    LOG[[Logistics partners]]
-    MAPS[[Maps & routing]]
-    FIN[[TReDS / lenders, Ph3]]
+    ESC[[Escrow partner, REL-01<br/>when volume justifies]]
+    SMS[[SMS gateway / email relay<br/>REL-05]]
+    FIN[[TReDS / lenders, Ph3<br/>needs a REL entry]]
 
     Owner <--> TG
     Owner <--> WEB
@@ -105,10 +105,8 @@ flowchart LR
     VOBIZ <--> H
     H --> SARVAM
     H --> LLM
-    H <--> ESC
-    H --> KYB
-    H <--> LOG
-    H --> MAPS
+    H <-.-> ESC
+    H -.-> SMS
     H <-.-> FIN
 ```
 
@@ -129,29 +127,26 @@ flowchart TB
     subgraph Data
       PG[(PostgreSQL + PostGIS<br/>state, events, outbox, timers, queue,<br/>catalogue, orders, scores, audit, consent,<br/>PII vault)]
       OBJ[(Object storage<br/>voice notes, photos, drawings, PDFs,<br/>proofs of delivery)]
-      ANCHOR[(Object-locked bucket<br/>audit anchors)]
+      ANCHOR[(Write-once anchors<br/>own location + replica)]
+      MODEL[Self-hosted model server<br/>OpenAI-compatible, REL-02 target]
     end
 
     subgraph External
       TG[[Telegram]]
       SARVAM[[Sarvam<br/>REST + realtime WebSockets]]
-      LLMs[[Claude API]]
-      VOBIZ[[Vobiz<br/>Call API + media stream]]
-      ESC[[Escrow partner API]]
-      KYB[[Verification API]]
-      LOG[[Logistics APIs]]
-      MAPS[[Routing API]]
+      LLMs[[Claude API, REL-02]]
+      VOBIZ[[Vobiz, REL-07<br/>Call API + media stream]]
+      ESC[[Escrow partner API, REL-01]]
     end
 
-    subgraph Ops
-      OTEL[OpenTelemetry → Grafana Cloud]
-      SENTRY[Sentry]
-      LANGFUSE[Langfuse<br/>LLM traces & evals]
+    subgraph Ops["Ops (self-hosted)"]
+      OTEL[OpenTelemetry collector]
+      PROM[Prometheus + Loki]
+      GRAF[Grafana]
     end
 
     TG -->|webhook| CADDY --> API
-    ESC -->|signed webhooks| CADDY
-    LOG -->|signed webhooks| CADDY
+    ESC -.->|signed webhooks| CADDY
     API --> PG
     API --> OBJ
     WORKER --> PG
@@ -160,10 +155,8 @@ flowchart TB
     WORKER --> TG
     WORKER --> SARVAM
     WORKER --> LLMs
-    WORKER -->|signed instructions| ESC
-    WORKER --> KYB
-    WORKER --> LOG
-    WORKER --> MAPS
+    WORKER -.->|signed instructions| ESC
+    WORKER --> MODEL
     WORKER -->|place calls| VOBIZ
     VOBIZ -->|answer URL, WSS media| CADDY
     CADDY --> VOICE
@@ -171,11 +164,9 @@ flowchart TB
     VOICE --> LLMs
     VOICE --> PG
     VOICE --> OBJ
-    API -. traces .-> OTEL
-    WORKER -. traces .-> OTEL
-    API -. errors .-> SENTRY
-    WORKER -. errors .-> SENTRY
-    WORKER -. LLM spans .-> LANGFUSE
+    API -. traces, logs .-> OTEL
+    WORKER -. traces, logs .-> OTEL
+    OTEL --> PROM --> GRAF
 ```
 
 **Three processes, one codebase:**
@@ -222,11 +213,12 @@ handel/
 │   ├── llm.py              # complete(), extract(schema), vision_extract(schema)
 │   ├── storage.py          # put/get media
 │   ├── clock.py            # testable time
-│   ├── escrow.py           # create_order(), fund_link(), release(), refund(), status()
-│   ├── verification.py     # check_gst(), check_pan(), check_udyam(), check_mca()
-│   ├── logistics.py        # quote(), book(), track()
-│   ├── geo.py              # geocode(), road_distance()
-│   └── anchor.py           # put_anchor(), list_anchors()
+│   ├── payments.py         # create_order(), record_payment_proof(), confirm_payment(), hold(), release(), refund(), statement()
+│   ├── otp.py              # deliver() a code Handel generated (REL-05)
+│   ├── notify.py           # send() email / SMS (REL-05)
+│   ├── geo.py              # distance(); own straight-line first
+│   ├── ocr.py              # read() document images (own verification)
+│   └── anchor.py           # put(), list() write-once signed anchors
 ├── adapters/               # implementations of ports
 │   ├── telegram/           # Bot API (webhook + long-poll mode)
 │   ├── relay/              # relay drafts & forwarded-reply matching (signed tags)
@@ -234,13 +226,18 @@ handel/
 │   ├── web/                # web-app channel adapter (actions from HTMX pages)
 │   ├── vobiz/              # Call API, answer-URL XML, media stream, callback signatures (Ph2)
 │   ├── sarvam/             # STT/TTS REST and realtime WebSockets, translate
-│   ├── llm_claude/         # Claude API via the official `anthropic` SDK
-│   ├── escrow_<partner>/   # one adapter per escrow partner, plus a sandbox fake
-│   ├── kyb_<provider>/     # verification provider adapter, plus a fake
-│   ├── logistics_<partner>/
-│   ├── geo_<provider>/
-│   ├── postgres/           # repositories, outbox, queue, timers, PII vault
-│   └── s3/                 # S3-compatible object storage, object-lock anchors
+│   ├── llm_claude/         # REL-02: Claude API via the official `anthropic` SDK (optional extra)
+│   ├── llm_self_hosted/    # REL-02 target: open-weight model behind an OpenAI-compatible server
+│   ├── speech_self_hosted/ # REL-03 target: Handel's own Indic ASR/TTS service
+│   ├── payments/           # own ledger-backed payments: direct mode and the own escrow simulator
+│   ├── payments_partner/   # REL-01: licensed escrow partner, added when volume justifies
+│   ├── geo/                # own straight-line distance; self-hosted OSM routing later
+│   ├── anchor/             # own signed write-once file anchors with a replica
+│   ├── filesystem/         # own object storage on disk (development, single-VM pilot)
+│   ├── memory/             # in-memory fakes for every port
+│   ├── fixtures/           # record/replay wrappers for model and speech ports
+│   ├── postgres/           # repositories, outbox, queue, timers, own ledger, PII vault
+│   └── s3/                 # S3-compatible object storage (self-hosted server)
 ├── interfaces/
 │   ├── http/               # FastAPI routes: webhooks, partner callbacks, web app, bid pages, consoles
 │   ├── voice/              # voice service (Ph2)
@@ -250,7 +247,8 @@ handel/
 
 **Rules that keep this credible:**
 - `domain/` imports nothing outside the standard library and Pydantic. This is enforced by an import-linter check in CI.
-- Every external system is behind a **port**. Swapping a chat app, LLM, telephony provider, escrow partner, verification provider, logistics partner or storage is a new adapter, not a rewrite (NF-10, NFS-12).
+- Every external system is behind a **port** with an in-memory fake. Swapping a chat app, LLM, speech engine, telephony provider, escrow partner or storage is a new adapter, not a rewrite (NF-10, NFS-12).
+- **Vendor SDKs stay in their adapter:** an architecture test fails if `anthropic`, a Telegram library, a payment SDK, an S3 client or any HTTP client is imported outside its own adapter package, and `application/` may import ports only (BIZ-13). Vendor SDKs are optional extras, never core dependencies.
 - `domain/rules` has **100% branch coverage plus property-based tests** (Hypothesis). This is where money and scores are calculated (Q-03).
 - **Fee neutrality is tested structurally:** the optimality and ranking functions take a fixed input schema with no fee field, and an architecture test fails if one is added (BIZ-02, RULE-O4).
 
@@ -365,10 +363,12 @@ sequenceDiagram
 - **Partner webhooks** are signature-verified and de-duplicated like any inbound event (SEC-13).
 - **Fees** are computed by `domain/rules/fees` from the published schedule, never by the agent; they are deducted in the release instruction (RULE-FEE4).
 - **Unprotected orders** (direct payment) skip escrow but keep the same order states, labelled as unprotected.
+- **Until a REL-01 partner is live** (ADR-022), every order is unprotected: the buyer pays the seller directly, uploads proof (MSG-30), the seller confirms (MSG-31), and the own ledger records it. The sequence above runs end to end against Handel's **own escrow simulator** in tests and staging, so adding a partner changes one adapter.
+- **The own ledger** (`money` schema, spec §8.16) is the record in every mode; `escrow_txn` mirrors the partner's or simulator's view and is reconciled against it.
 
 ## 5. Data architecture
 
-**Store:** PostgreSQL 16 with **PostGIS** (distance and service areas), one database with schemas per module (`core`, `cases`, `network`, `market`, `money`, `trust`, `privacy`, `ops`).
+**Store:** PostgreSQL 16 with **PostGIS** (distance and service areas), one database with schemas per module (`core`, `cases`, `network`, `market`, `money`, `trust`, `privacy`, `ops`). All business data lives here (BIZ-13); no outside service holds the only copy of anything.
 
 | Table group | Key tables | Notes |
 |---|---|---|
@@ -376,7 +376,7 @@ sequenceDiagram
 | Profiles | `capability`, `rate_card`, `process_table`, `category` | `rate_card.derived` and `process_table` rows keep their inputs and version for explanations (NF-09) |
 | Cases | `need`, `purchase_case`, `request`, `quote` (incl. bids), `freight_quote`, `landed_cost`, `optimality`, `enquiry`, `cost_sheet`, `deal`, `pool`, `referral`, `gig`, `milestone`, `dispute` | State + `version` (optimistic locking) |
 | Market | `listing`, `seller_rate_card`, `price_point` | `listing.location` is a PostGIS point with a GiST index; full-text search on spec fields. `price_point.is_sample` always set (DT-03). |
-| Orders and money | `order`, `proof_of_delivery`, `escrow_txn`, `payout_account`, `fee_schedule` | `escrow_txn` mirrors the partner; `payout_account` holds only the partner's token |
+| Orders and money | `order`, `proof_of_delivery`, `escrow_txn`, `payout_account`, `fee_schedule`; `money.ledger_order`, `money.ledger_journal`, `money.ledger_posting` | The own ledger is append-only, balanced by a deferred constraint trigger, and visible only to the order's two parties (RLS). `escrow_txn` mirrors the partner or simulator; `payout_account` holds only the partner's token |
 | Trust | `verification`, `score_entry` | Scores are computed views over `score_entry`, never stored as opaque numbers |
 | Workflow infrastructure | `inbound_event`, `job` (queue), `outbox`, `timer`, `case_event` | `job` and `outbox` use `SKIP LOCKED`. `case_event` is the case timeline. |
 | Governance | `approval`, `consent`, `data_request`, `audit_event`, `audit_anchor`, `pii_vault` | `audit_event` is **append-only with a hash chain**; `audit_anchor` records each externally anchored chain head (SEC-09); `pii_vault` holds personal data referenced from audit payloads, encrypted per person (DT-07). |
@@ -445,18 +445,32 @@ flowchart LR
 - **Failure handling:** Sarvam or Claude unavailable mid-call → the script's fixed wording, then a polite close and a follow-up message; socket drop → the call ends and the outcome so far is kept; Vobiz `machine_detection` → voicemail is not left, the attempt is counted.
 - **Go/no-go (V-01):** calls ship in Ph2 only after the spike measures time-to-first-audio p90 ≤ 2 s and cost per minute within budget on team phones.
 
-### 6.3 Partner adapters
+### 6.3 Own modules and relaxation adapters
 
-| Port | Partner type | Calls Handel makes | Callbacks Handel receives | Notes |
+Most capabilities that v1.0 gave to partners are Handel's own (ADR-021):
+
+| Capability | Own implementation | Port | Notes |
+|---|---|---|---|
+| Business verification | `application/trust`: GSTIN/PAN format and checksum, document upload read by the `ocr` port, name and address cross-matching, operator review in the console, site or video verification, manual official-portal checks within their terms | `ocr` (self-hosted OCR engine) | No verification API. An official-record API would need a new REL entry (OQ-12). |
+| Logistics | `application/logistics`: transporters are units; freight requests run through M-18; booking and tracking through order states | — | No logistics API (spec M-24). |
+| Distance | `adapters/geo/straight_line.py` (RULE-G1); PostGIS radius queries in the main database | `geo` | Self-hosted road routing on OpenStreetMap data later; check ODbL attribution (OQ-12). |
+| Payments record | Own ledger (`domain/rules/ledger.py`, `money` schema) with direct payments and the own escrow simulator (`adapters/payments/own.py`) | `payments` | Partner escrow is a relaxation (below). |
+| Audit anchors | `adapters/anchor/files.py`: signed, write-once files on a location Handel controls plus a replica | `anchor` | Object-locked bucket on self-hosted storage as an option. |
+| Object storage | `adapters/filesystem/` in development and single-VM pilots; a self-hosted S3-compatible server later | `storage` | Check the chosen server's licence (`licenses.md`). |
+
+Relaxations (requirements §19; register in `external-dependencies.md`):
+
+| REL | Port | Fake | In-house fallback | Notes |
 |---|---|---|---|---|
-| `escrow` | RBI-authorised payment aggregator or bank escrow service | create escrow order, payment link, release, partial refund, refund, status, statement | funded, released, refunded, failed (signed) | Instruction IDs make every call idempotent. Sandbox adapter for development and tests. One adapter per partner. |
-| `verification` | Business-verification provider querying official GST, PAN, Udyam and MCA records | check by identifier, fetch registered name and address | — | Results stored with source and date; re-checked on schedule (FR-TRUST-08). Costs metered per check. |
-| `logistics` | Delivery aggregators and transporter networks | quote, book, cancel, track | status updates (signed) | Fixed booking fee shown before booking (FR-LOG-05). |
-| `geo` | Geocoding and routing provider | geocode address, road distance and time | — | Falls back to straight-line distance labelled *approx.* (RULE-G1). Results cached by point pair. |
-| `anchor` | S3-compatible bucket with object lock (compliance mode) | put chain head, list anchors | — | Fallback: signed commit to a separate private git repository (SEC-09). |
-| `finance` (Ph3) | TReDS platforms, lenders | submit invoice, share consented profile | status | Consent and preview before any data leaves (FR-FIN-03). |
+| REL-01 escrow partner | `payments` | `InMemoryPayments` (own simulator) | Direct payments in the own ledger | Instruction IDs make every call idempotent; signed webhooks; reconciliation daily. |
+| REL-02 hosted LLM | `llm` | `ScriptedLLM`, fixtures | Self-hosted open-weight model (`adapters/llm_self_hosted`) | Per-task-family provider setting; eval gate (§7.2). |
+| REL-03 hosted speech | `speech` | `ScriptedSpeech`, fixtures | Self-hosted Indic ASR/TTS (`adapters/speech_self_hosted`); text-only always works | |
+| REL-04 chat delivery | `channel` | `InMemoryChannel` | Own web app / PWA; owner relay | State never lives in the chat app. |
+| REL-05 OTP / email | `otp`, `notify` | `InMemoryOtpDelivery`, `InMemoryNotifier` | Login through the verified Telegram identity or an email magic link | Codes generated and checked in-house (`domain/policy/otp.py`). |
+| REL-06 infrastructure | — | — | Any container host and Postgres | No vendor-specific services. |
+| REL-07 telephony | `channel` (calls) | `InMemoryChannel` | Chat | Off by default (`calls_enabled`). |
 
-**Common rules for every partner adapter:** timeouts and retries with backoff through the outbox; circuit breaker per partner; callbacks verified (HMAC or partner signature) and de-duplicated as inbound events; every call and callback appended to the audit chain when it concerns money or verification; per-partner spend meters like §7.5.
+**Common rules for every relaxation adapter:** timeouts and retries with backoff through the outbox; a circuit breaker per provider; callbacks verified (HMAC or provider signature) and de-duplicated as inbound events; every call and callback that concerns money appended to the audit chain; per-provider spend meters like §7.5; the minimum data needed, nothing more.
 
 ### 6.4 Web app
 
@@ -470,7 +484,7 @@ flowchart LR
 ## 7. AI architecture
 
 ### 7.1 Model gateway
-All model calls go through `ports/llm.py`, implemented by `adapters/llm_claude` with the official **`anthropic` Python SDK** (async client). It provides:
+All model calls go through `ports/llm.py`. Implementations: `adapters/llm_self_hosted` (an open-weight model on Handel's own infrastructure, the target) and `adapters/llm_claude` (the official **`anthropic` Python SDK**, async client, REL-02), chosen per task family by `HANDEL_LLM_PROVIDER_<FAMILY>` (`fixture`, `self_hosted`, `hosted`). The gateway provides:
 - **Task routing:** each task (`extract_need`, `extract_quote_text`, `extract_quote_image`, `extract_drawing`, `extract_bill`, `extract_listing`, `classify_category`, `detect_title_block`, `classify_intent`, `call_turn`, `write_message`, `explain`) has its own model, effort level and prompt version, set **per environment** in configuration (V-25).
 - **Extraction checks:** every extraction result passes `domain/rules/extraction_checks` (RULE-V1 to RULE-V5) before it is stored as usable; failures are stored with `check_status = unverified` and trigger a confirmation (SEC-01).
 - **Structured output:** every extraction is defined as a Pydantic schema and requested with structured outputs (`client.messages.parse()` / `output_config.format`), then validated. On failure: retry once with the error, then ask a person (spec §11 fallbacks).
@@ -479,7 +493,7 @@ All model calls go through `ports/llm.py`, implemented by `adapters/llm_claude` 
 - **Spend meters and caps:** tokens and cost per call are recorded in `model_call`; daily caps per task priority (owner-facing and live calls first). Near the cap, low-priority tasks wait.
 - **Response cache:** extraction results are cached by input hash + prompt version, so a forwarded duplicate costs nothing.
 - **Fixtures:** record/replay mode for CI, development and staging. CI never calls the live API.
-- **Observability:** every call logged to `model_call` and Langfuse with its prompt version and effort.
+- **Observability:** every call logged to Handel's own `model_call` table with its provider, model, prompt version and effort; eval dashboards read from it.
 
 ### 7.2 Model plan
 
@@ -498,6 +512,8 @@ The default model is **Claude Opus 5.5** (`claude-opus-5-5`). Thinking is adapti
 | Title-block detection (`detect_title_block`) | vector-PDF rules first; `claude-opus-5-5` vision fallback | medium | On failure, share the structured spec only (DT-09) |
 | Explanations | From rules-engine traces | — | No model needed; always correct |
 
+**Self-hosted target (REL-02).** Each task family (understanding, extraction, planning, writing, calls) moves to a self-hosted open-weight model when the **eval gate** passes: the self-hosted model meets the task's spec §14 target on the same datasets as the hosted model, and its cost per completed case (including GPU hosting) is no higher. Until then the hosted API stays the adapter for that family. The open-weight model must have a licence that allows commercial use (`licenses.md`). Families are switched one at a time, starting with `classify_intent` and `extract_need`; the spike that chooses candidates and hardware is in build plan §7 (OQ-10, OQ-11).
+
 The model and effort per task are configuration per environment, chosen with the eval harness (§7.6) on **cost per completed case at the task's quality target** (V-25). Before Ph1, the harness compares `claude-haiku-5-5` and `claude-sonnet-5-5` against `claude-opus-5-5` for `classify_intent`, `extract_need`, `classify_category` and `call_turn`; the cheapest model meeting each target is used.
 
 ### 7.3 Speech and languages (Sarvam)
@@ -512,7 +528,8 @@ The model and effort per task are configuration per environment, chosen with the
 | Translation of templates | `POST /translate` | Cached per template, language and version |
 
 - `bulbul:v4-flash` voices cover Hindi, English, Bengali, Gujarati, Kannada, Marathi, Punjabi, Tamil and Telugu; Malayalam and Odia need `bulbul:v3` (dearer). Pick each cluster's language with this in mind.
-- Self-hosted **AI4Bharat IndicConformer** stays as the offline STT fallback for voice notes only; it is not fast enough to matter for live calls on CPU.
+- **Self-hosted target (REL-03):** open Indic ASR and TTS models run behind Handel's own speech service (`adapters/speech_self_hosted`, endpoints `/v1/stt` and `/v1/tts`), switched in per direction when the eval gate passes (Q-01, Q-02 on voice). Each model's licence must allow commercial use. **AI4Bharat IndicConformer** is the first ASR candidate; CPU is not fast enough for live calls, so calls stay on the hosted adapter until GPU sizing is settled (OQ-11).
+- Text-only interaction always works without any speech provider.
 - Sarvam's realtime STT allows 20 concurrent WebSockets on pay-as-you-go, and TTS 60, so the starting plan supports about 20 simultaneous calls; higher plans raise this. Open new sockets a few hundred milliseconds apart (burst limit).
 
 ### 7.4 Telephony (Vobiz)
@@ -538,7 +555,7 @@ Rates below are from the providers' pages read on 2026-11-20 (Sarvam pay-as-you-
 - A text-only purchase case (need, 4 quotes with one photo, shortlist) costs roughly ₹10–20 in Claude tokens with caching.
 - **Controls:** per-provider daily caps, alerts at 80%, TTS and translation caches, pre-rendered audio for fixed phrases, fixtures in CI, `time_limit` on every call, at most 2 call attempts per party per case.
 - **Cost per completed order** (NF-13, NFS-16): `model_call` rows carry the case and order type, so cost is reported per completed purchase, order, gig and enquiry, and compared with the fee earned on it. An alert fires when it exceeds 25% of that fee.
-- **Partner costs** (escrow, verification, logistics, maps) are metered the same way and included in cost per order.
+- **Relaxation costs** (escrow partner, SMS, hosting, GPU hours for self-hosted models) are metered the same way and included in cost per order.
 
 ### 7.6 Evaluation harness (EVD-04)
 - `evals/` runs every AI task against T-1 to T-9 and labelled pilot data, using **ground truth written in advance**.
@@ -625,7 +642,7 @@ Every engine returns a **trace**: the inputs, formula, labels and sources. That 
 - A **grievance contact** is set in configuration and shown in MSG-01.
 
 ### 10.3 Personal data sent to processors
-Every processor that may receive personal data is listed in configuration and rendered into the notice (`{processors}` in MSG-01, and MSG-17) (DT-06): Anthropic (Claude), Sarvam, Vobiz (Ph2), the database, storage and hosting providers, the escrow, verification and logistics partners, and the observability services (Sentry, Grafana Cloud, Langfuse) **unless** a tested scrubber removes personal data before export, in which case they are dropped from the list.
+Every processor that may receive personal data is listed in configuration and rendered into the notice (`{processors}` in MSG-01, and MSG-17) (DT-06). Processors are only the relaxations in use (`external-dependencies.md`): a hosted model API (REL-02), hosted speech (REL-03), chat platforms (REL-04), an SMS gateway or email relay (REL-05), the infrastructure host (REL-06), telephony (REL-07, Ph2) and an escrow partner (REL-01, once live). Self-hosted models, speech, OCR, object storage and observability run on Handel's own infrastructure and are not third-party processors; observability exports are scrubbed of personal data anyway.
 - **Minimise:** extraction prompts carry only the text or image to be read and the case facts needed; never the whole contact book.
 - **Redact where it costs nothing:** for batch extraction, known names, phone numbers and GSTINs are replaced with placeholders (`<SUPPLIER_1>`, `<PHONE_1>`) and mapped back after. Live call turns are not redacted, because the delay would hurt the call; that is disclosed.
 - **Retention at providers:** Sarvam workspace data retention is set to 0 days for model APIs (its default is indefinite until an owner sets it); Vobiz recordings are copied to our storage and deleted there; Anthropic API data handling follows its commercial terms (check the console's data retention settings).
@@ -653,8 +670,8 @@ Vobiz's own compliance pages say cold calling is prohibited, commercial calls ne
 
 | Phase | Compute | Database | Storage | Why |
 |---|---|---|---|---|
-| **Ph0 (pilot)** | One VM in an Indian region (Oracle Always Free ARM or a small paid VM), Docker Compose, Caddy | Postgres 16 + PostGIS on the VM, nightly encrypted backups to object storage; or a managed Postgres free tier | S3-compatible (Cloudflare R2 or similar), object lock for anchors | Cheapest path that is always on; one unit's load is tiny |
-| **Ph1 (cluster MVP)** | Two app VMs (or a managed container service) behind a load balancer in an Indian region; voice service added in Ph2 | **Managed Postgres with PostGIS**, point-in-time recovery, daily snapshot tests | Same, with lifecycle rules for retention (DT-10) | Money flows need high availability and tested restores (NFS-13) |
+| **Ph0 (pilot)** | One VM in an Indian region, Docker Compose, Caddy | Postgres 16 + PostGIS on the VM, nightly encrypted backups to a second location | Filesystem storage on the VM with backups; anchors on a separate disk plus a replica on another host | Cheapest path that is always on; one unit's load is tiny |
+| **Ph1 (cluster MVP)** | Two app VMs (or a container service with no vendor-specific features) behind a load balancer in an Indian region; self-hosted observability stack; a GPU host for self-hosted models once the eval gate passes (OQ-11); voice service added in Ph2 | **Managed Postgres with PostGIS** (REL-06), point-in-time recovery, daily snapshot tests | Self-hosted S3-compatible storage, with lifecycle rules for retention (DT-10) | Money records need high availability and tested restores (NFS-13) |
 | **Ph3 (scale)** | Autoscaled containers; separate worker pools (§11.3) | Managed Postgres with a read replica for reporting | Same | Cluster-by-cluster growth |
 
 ```mermaid
@@ -670,28 +687,29 @@ flowchart LR
     API1 --> OBJ[(Object storage)]
     W1 --> OBJ
     W1 --> ANCH[(Object-locked anchors)]
-    W1 --> PARTNERS[[Escrow · Verification · Logistics · Maps]]
-    API1 -.-> OBS[Grafana · Sentry · Langfuse<br/>after PII scrubbing]
+    W1 -.-> PARTNERS[[Relaxations only<br/>REL-01..REL-07]]
+    W1 --> MODEL[Self-hosted model server<br/>GPU host, OQ-11]
+    API1 -.-> OBS[Self-hosted OTel · Prometheus · Loki · Grafana<br/>after PII scrubbing]
     GH[GitHub Actions] -->|image pull deploy| API1
 ```
 
 | Component | Choice | Notes |
 |---|---|---|
 | Region | **Indian region** (Mumbai or Hyderabad) | Latency to Vobiz, Sarvam and partners; data residency |
-| Database | Postgres 16 + **PostGIS**, managed from Ph1 | PITR; restore tested monthly; Neon's free tier only for Ph0 or staging, with LISTEN/NOTIFY idling (§4.1) so it can suspend |
-| Object storage | S3-compatible with object lock | Media, drawings (original and redacted), proofs of delivery, audit anchors |
+| Database | Postgres 16 + **PostGIS**, managed from Ph1 (REL-06) | PITR; restore tested monthly; plain Postgres only, no vendor extensions beyond PostGIS |
+| Object storage | Own filesystem storage, then a self-hosted S3-compatible server | Media, drawings (original and redacted), proofs of delivery, payment proofs, audit anchors |
 | HTTPS | Caddy (Ph0) or the load balancer's managed certificates | Webhooks, partner callbacks, web app, WSS media stream |
-| LLM | Claude API | §7; model routing by evals |
-| Speech | Sarvam | §7.3; IndicConformer fallback for voice notes |
+| LLM | Self-hosted open-weight model server (target); Claude API as the REL-02 adapter until the eval gate passes | §7.2 |
+| Speech | Self-hosted Indic ASR/TTS (target); Sarvam as the REL-03 adapter | §7.3 |
 | Telephony (Ph2) | Vobiz | §7.4 |
-| Partners | Escrow, verification, logistics, maps | Chosen and recorded in `accounts.md` (OQ-03, OQ-06) |
+| Relaxations | Only REL-01 to REL-07 | Recorded with exit plans in `external-dependencies.md` |
 | Secrets | Cloud secret store from Ph1; `.env` only locally | Rotation schedule |
 | CI/CD | GitHub Actions | §12.2 |
-| Observability | Grafana Cloud, Sentry, Langfuse | Personal data scrubbed before export (§10.3) |
+| Observability | Self-hosted OpenTelemetry collector, Prometheus, Loki and Grafana; own `model_call` tables and eval dashboards | Personal data scrubbed before export (§10.3) |
 
 ### 11.2 Environments
-- **local:** Docker Compose with Postgres (+ PostGIS) and MinIO, Telegram long polling, partner sandboxes or fakes, model and speech calls from recorded fixtures by default. Calls: a Cloudflare quick tunnel exposes the answer URL and WSS endpoint.
-- **staging:** its own database (branch or instance), a second Telegram bot, partner **sandboxes** only, seeded sample data labelled "Sample".
+- **local:** Docker Compose with Postgres + PostGIS, api and worker, filesystem storage and anchors; **no external keys needed** (NF-15). Fakes, the own escrow simulator and recorded fixtures by default. Optional profiles: `s3` (self-hosted S3-compatible server), `models` (self-hosted model server), `observability`. Telegram long polling once a bot token is set. Calls: a tunnel exposes the answer URL and WSS endpoint.
+- **staging:** its own database, a second Telegram bot, the **own escrow simulator** (or a partner sandbox once chosen), seeded sample data labelled "Sample".
 - **production:** the main bot and web domain, managed database, live partners. No fixtures, no sample data except labelled sample catalogue items during cluster onboarding.
 
 **Database migrations:** Alembic, run on deploy. Each migration is reversible, and destructive changes ship in two steps (expand, then contract) so a rollback never loses data.
@@ -716,23 +734,24 @@ flowchart LR
 | Rules engines | `pytest` + **Hypothesis** property tests (landed cost never negative; ranking stable; pool shares add up exactly; optimality monotonic in each factor; fee identical across competing offers; release never without proof and window) | 100% branch coverage |
 | State machines and policy | Table-driven tests for every transition and every forbidden action, including terms-hash mismatch and step-up | All transitions and guards |
 | Architecture | Import contracts (domain pure); **no fee field reaches ranking**; partner adapters only behind ports | CI gate |
-| Application | Use-case tests with fake ports (in-memory channel, recorded LLM and STT fixtures, sandbox escrow, fake verification and logistics) | AT-01 to AT-33 as automated scenarios, by phase |
+| Application | Use-case tests with fake ports (in-memory channel, recorded LLM and STT fixtures, the own escrow simulator, OTP, notify, OCR and anchor fakes) | AT-01 to AT-37 as automated scenarios, by phase |
 | Tenant isolation | Integration tests: a unit A session tries to read, update and delete every table's unit B rows | Zero leaks (SEC-08) |
-| Adapters | Contract tests against recorded API responses, recorded WebSocket sessions and partner sandboxes | Telegram, Vobiz, Sarvam, Claude, escrow, verification, logistics, geo |
+| Adapters | Contract tests against recorded API responses, recorded WebSocket sessions, the own escrow simulator and fixtures | Telegram, Vobiz, Sarvam, Claude, self-hosted LLM and speech, payments, geo, anchor, storage |
 | Money | Reconciliation tests against the escrow sandbox; crash tests on release instructions (kill the worker mid-instruction, 50 times) | 0 double releases |
 | AI quality | `evals/` harness (§7.6) | Q-01 to Q-14 |
 | Voice pipeline (Ph2) | A simulated Vobiz stream with recorded audio and fixture STT/LLM/TTS; then live calls to team phones | Latency (NFS-14), barge-in, guard, read-back |
 | End to end | A scripted run on staging with team phones as buyers, sellers and a job-work unit, through escrow sandbox | Before each release |
 
 ### 12.2 CI pipeline (GitHub Actions)
-1. **Static checks:** `ruff`, `mypy --strict` on `domain/` and `application/`, import-linter (domain stays pure).
+1. **Static checks:** `ruff`, `mypy --strict` on `handel/`, import-linter (domain pure, layers, application on ports only, HTTP clients in adapters) and the vendor-SDK architecture test.
 2. **Tests:** `pytest` with recorded fixtures and partner fakes. **No live API calls.**
 3. **Smoke eval:** 5 items per task against the live APIs. Manual trigger only, because it spends money.
-4. **Security:** `pip-audit`; secret scanning on every push.
+4. **Security and licences:** `pip-audit`; `tools/scan_secrets.py` on every push; `tools/check_licenses.py` against the locked environment (fails on GPL/AGPL or unknown licences).
 5. **Build and deploy:** build images, push to GitHub Container Registry, deploy to staging automatically and to production on a tagged release, then run migrations (expand/contract, §11.2).
 
 ### 12.3 Observability
-- **Traces:** an OpenTelemetry span per inbound event → job → model call or partner call → outbound message, with `case_id` and `order_id` as attributes. Personal data scrubbed before export (§10.3).
+- **Self-hosted stack:** an OpenTelemetry collector receives traces, metrics and logs and feeds Prometheus and Loki; Grafana shows the dashboards. Errors are alerts on log and metric rules, not a hosted error tracker. LLM traces and eval scores live in Handel's own `model_call` table and eval results, not a hosted tracing service.
+- **Traces:** an OpenTelemetry span per inbound event → job → model call or relaxation call → outbound message, with `case_id` and `order_id` as attributes. Personal data scrubbed before export (§10.3).
 - **Dashboards** (Grafana):
   - cases and orders by state
   - time to shortlist; enquiry-to-quote time
@@ -766,10 +785,13 @@ flowchart LR
 | Geospatial | **PostGIS** (+ GeoAlchemy2) | Distance, service areas and radius queries inside the same database |
 | Search | Postgres full-text search | Enough for one cluster; no extra infrastructure |
 | Queue, outbox and timers | **Postgres tables** + an in-house claimer, `LISTEN/NOTIFY` wake-ups | No extra infrastructure; jobs commit with state changes |
-| Telegram | **aiogram 3** (or python-telegram-bot) | Async, webhooks and long polling, inline keyboards, Mini Apps |
+| Telegram | **aiogram 3** (or python-telegram-bot), as an optional extra inside `adapters/telegram` | Async, webhooks and long polling, inline keyboards, Mini Apps |
 | Pages | **Jinja2 + HTMX** | Light pages for low-end phones; no build step |
 | PDF and spreadsheet output | A PDF renderer and `openpyxl` | Quotes as PDF and editable spreadsheet (FR-QUO-11) |
-| LLM client | Official **`anthropic`** Python SDK (async), inside `adapters/llm_claude` | Structured outputs, streaming, prompt caching, typed errors; isolated behind `ports/llm.py` |
+| LLM client | Self-hosted: OpenAI-compatible HTTP through Handel's own JSON transport (`selfhosted` extra). Hosted: official **`anthropic`** Python SDK (async) inside `adapters/llm_claude`, an optional extra | Isolated behind `ports/llm.py`; vendor SDK only in its adapter |
+| Model server | An OpenAI-compatible open-source server (e.g. vLLM or Ollama) run unmodified as a separate service | Same API for every open-weight model; check the server and weights licences |
+| Observability | OpenTelemetry collector, Prometheus, Loki, Grafana (self-hosted, separate services) | No hosted tracing or error service; AGPL components run unmodified (`licenses.md`) |
+| Licence and secret checks | `tools/check_licenses.py`, `tools/scan_secrets.py` in CI | Licence policy enforced on the locked environment |
 | Voice pipeline (Ph2) | FastAPI WebSocket endpoint (Vobiz side) + `websockets` client (Sarvam side), in-house session loop | μ-law end to end; the guard sits between the LLM and TTS. Pipecat is the fallback |
 | Tests | pytest, Hypothesis, respx (HTTP mocking) | Deterministic, fast |
 | Quality tools | ruff, mypy, import-linter, pip-audit | CI gates |
@@ -783,29 +805,32 @@ flowchart LR
 | ADR-002 | Deterministic rules own numbers and scores; policy owns authority; LLM limited to perception and language | Accepted |
 | ADR-003 | Postgres as the single store for state, queue, outbox and timers | Accepted |
 | ADR-004 | Planner bound by a state machine instead of an open agent loop | Accepted |
-| ADR-005 | Claude API as the LLM provider, behind the gateway port, with spend caps, caching and **per-task model routing by evals** | Revised 2026-11-28 (V-25) |
-| ADR-006 | Sarvam for speech and translation; IndicConformer as offline fallback for voice notes | Accepted |
+| ADR-005 | LLM behind the gateway port with **per-task-family routing by evals**: target is a self-hosted open-weight model; Claude API stays the REL-02 adapter for each family until the eval gate passes | Revised 2026-11-28 (V-25, ADR-021) |
+| ADR-006 | Speech behind the port: target is self-hosted open Indic ASR/TTS; Sarvam stays the REL-03 adapter and fallback; text-only always works | Revised 2026-11-28 (ADR-021) |
 | ADR-007 | Telegram + relay first; web app in Ph1; WhatsApp adapter behind a flag until users need it | Revised 2026-11-28 |
 | ADR-008 | Data minimisation to processors; redaction for batch extraction; **every processor named or scrubbed out** | Revised 2026-11-28 (V-19) |
-| ADR-009 | ~~Oracle Always Free VM + Neon + R2~~ → free tiers for Ph0 only; managed Postgres + PostGIS and app hosting in an Indian region from Ph1 | Revised 2026-11-28 |
+| ADR-009 | ~~Oracle Always Free VM + Neon + R2~~ → one VM in Ph0; managed Postgres + PostGIS and container hosting in an Indian region from Ph1, no vendor-specific services (REL-06) | Revised 2026-11-28 |
 | ADR-010 | Hash-chained, append-only audit log, **anchored to an object-locked bucket** | Revised 2026-11-28 (V-15) |
 | ADR-011 | Vobiz for phone calls, from Ph2 | Revised 2026-11-28 (V-01) |
 | ADR-012 | A separate voice service with an in-house streaming pipeline, no transcoding | Accepted |
 | ADR-013 | Spoken-output guard: numbers from the fact sheet, **no commitment phrases**; PIN for approvals and state-changing intents; lockout per owner | Revised 2026-11-28 (V-11, V-13) |
 | ADR-014 | **Fee-neutral ranking:** one fee per order whichever seller wins; no fee input to ranking, enforced by an architecture test | Accepted 2026-11-28 |
-| ADR-015 | **Partner escrow:** Handel stores state and signed, idempotent instructions; an RBI-authorised partner holds funds | Accepted 2026-11-28 |
+| ADR-015 | **Partner escrow:** Handel stores state and signed, idempotent instructions; an RBI-authorised partner holds funds | Deferred 2026-11-28 under REL-01: built when escrow volume justifies a partner; the own simulator implements the port meanwhile (ADR-022) |
 | ADR-016 | **PostGIS in the main database** for distance and service areas, instead of a separate geo service | Accepted 2026-11-28 |
 | ADR-017 | **Scores as views over transaction-linked entries**, never stored as opaque numbers | Accepted 2026-11-28 |
 | ADR-018 | **PII vault with per-person keys** (crypto-shredding) so erasure and the audit chain coexist | Accepted 2026-11-28 (V-16) |
 | ADR-019 | **Categories as configuration** (spec schema, units, conversions, bands, inspection windows) | Accepted 2026-11-28 |
 | ADR-020 | **Server-rendered web app (HTMX)** as a channel adapter over the same use cases as chat | Accepted 2026-11-28 |
+| ADR-021 | **Build-own policy and relaxations:** core behaviour and business data are Handel's own; outside services only as REL-01 to REL-07, each behind a port with a fake and an exit plan; vendor SDKs only inside their adapter; licence policy enforced in CI | Accepted 2026-11-28 |
+| ADR-022 | **Own ledger with direct payments first:** a double-entry ledger in paise per order, append-only and balanced in the database; direct payments with proof and seller confirmation until a partner is live; the own escrow simulator implements the payments port | Accepted 2026-11-28 |
 
 ## 15. Requirements traceability
 
 | Requirement | Architecture element |
 |---|---|
 | BIZ-01, BIZ-02, BIZ-03 | ADR-014; `domain/rules/fees`; optimality input schema; architecture test |
-| BIZ-04, BIZ-05, BD-05 | ADR-015; §4.4; `ports/escrow.py`; no balances stored |
+| BIZ-04, BIZ-05, BD-05, FR-PAY-09, FR-PAY-10 | ADR-022, ADR-015; §4.4; `ports/payments.py`; own ledger in the `money` schema; no customer funds held |
+| BIZ-13, NF-15 | ADR-021; §3 contracts; §6.3; §11.2 offline local stack; `external-dependencies.md` |
 | BIZ-06, BIZ-07, NF-09 | Rules-engine traces; score views (ADR-017); dispute cases |
 | AG-01 to AG-05 | §4.1 event flow, §4.3 planner, durable timers, recovery mapping |
 | AG-06, BD-01 to BD-04, SEC-02, SEC-03 | §4.3 policy gate with terms hash and step-up; §9 |
@@ -813,9 +838,9 @@ flowchart LR
 | FR-BUY, FR-QUO, FR-MKT, FR-POOL | `application/sourcing`, `costing`, `network`; rules engines §8; channel layer §6 |
 | FR-CAT, FR-RFQ, FR-SELL | `application/catalogue`, `requests`, `selling`; PostGIS (§5); web app (§6.4) |
 | FR-GIG | `application/gigs`; capability matching (§8); redacted drawings (§5) |
-| FR-TRUST | `application/trust`; `ports/verification.py`; score views |
+| FR-TRUST | `application/trust` (own verification); `ports/ocr.py`; score views |
 | FR-PAY | `application/payments`; §4.4; reconciliation job; `escrow_txn` |
-| FR-LOG | `application/logistics`; `ports/logistics.py`, `ports/geo.py` |
+| FR-LOG | `application/logistics` (own transporter network via M-18); `ports/geo.py` |
 | FR-FIN | `application/finance` (Ph3) |
 | FR-DSP | `application/disputes`; release pause in the escrow rules |
 | FR-ACC | `application/accounts`; roles checked in the policy gate |
@@ -831,15 +856,19 @@ flowchart LR
 | SEC-09 | `ports/anchor.py`; §5 `audit_anchor` |
 | SEC-10, SEC-13, SEC-14 | §4.1 idempotency; §6.3 partner callbacks; payout rules |
 | LEG-02, LEG-03 | ADR-015; PA-CB partner for Ph4 |
-| EVD-04 | §7.6 eval harness, `model_call` telemetry, Langfuse |
+| EVD-04 | §7.6 eval harness, `model_call` telemetry, own eval dashboards |
 
 ## 16. Risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | Empty network in a new cluster | High | High | Pilot unit and its suppliers seed the cluster; associations; operators; single-unit value from the buyer agent alone |
-| Escrow partner API doesn't support marketplace release patterns | Medium | High | Evaluate at least two partners against §4.4 before Ph1 build; adapter per partner |
-| Verification costs too high per unit | Medium | Medium | Check only what each verification level needs; cache results; re-check on schedule, not on every action |
+| Escrow partner API doesn't support marketplace release patterns | Medium | Medium | Direct payments first; own simulator defines the port; evaluate at least two partners against §4.4 before any partner build |
+| Self-hosted models miss quality targets in Indian languages | High | Medium | Hosted adapters stay until the eval gate passes, per task family; text-only always works |
+| GPU hosting cost higher than hosted APIs | Medium | Medium | Cost per completed case compared in the eval gate; switch only when cheaper (§7.2) |
+| Operator workload for own verification too high | Medium | Medium | Format and checksum checks first; OCR pre-fill; review queues; levels need only what they say |
+| Payment disputes without escrow | Medium | High | Unprotected label, proof and confirmation, dispute desk, withdrawal and dispute history in scores; partner escrow when volume justifies |
+| Verification takes too long per unit | Medium | Medium | Check only what each verification level needs; re-check on schedule, not on every action |
 | Model cost per order too high | Medium | High | Model routing by evals (§7.2); caching; templates first; NFS-16 alert |
 | Call turns too slow or costly | Medium | High | Calls only in Ph2 after the go/no-go measurement (§6.2) |
 | Supplier calls not allowed as designed under calling rules | Medium | High | Team phones only until the provider confirms (A-18, LEG-07) |

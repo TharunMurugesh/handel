@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Review date** | 2026-11-27 (design documents v0.1.3 / v0.3 / v0.2) |
-| **Folded into** | Docs v1.0, 2026-11-28 |
+| **Folded into** | Docs v1.0, 2026-11-28; statuses updated with v1.1 |
 | **Schedule** | [`04-implementation-plan.md`](04-implementation-plan.md) §9 |
 
 Each finding below states the problem found in the v0.x design, where the v1.0 documents now specify the fix, and its implementation status. Update **Status** as code lands, with the commit and the test that proves it.
@@ -24,7 +24,7 @@ Each finding below states the problem found in the v0.x design, where the v1.0 d
 | V-12 | Relay mode silently breaks two-sided confirmation; tags copyable | `sender_unverified` label; signed tags bound to case and supplier — SEC-06 | Specified |
 | V-13 | Spoken-output guard checks numbers but not commitments | Commitment-phrase block; fixed wording near awards — SEC-07, arch §6.2 | Specified |
 | V-14 | RLS can be bypassed by the table owner; cross-unit features need care | `FORCE ROW LEVEL SECURITY`, non-owner app role, `network_reader` views, isolation tests — SEC-08, arch §5 | **Partly built:** RLS enabled with `handel_app` role in migration 0002; add FORCE and the reader role |
-| V-15 | Hash chain not tamper-evident against a database admin | External anchors in an object-locked bucket — SEC-09, ADR-010 | Specified |
+| V-15 | Hash chain not tamper-evident against a database admin | Signed write-once anchors on a location Handel controls, with a replica — SEC-09, ADR-010 | **Partly built:** `adapters/anchor/files.py` writes, signs and verifies anchors (`tests/unit/test_build_own_ports.py`); scheduled anchoring job and `audit-verify` integration to do |
 | V-16 | DPDP erasure conflicts with the append-only audit log | PII vault with per-person keys (crypto-shredding) — DT-07, ADR-018 | Specified |
 | V-17 | Benchmark anonymity at 3 data points too weak | ≥ 5 points from ≥ 3 units, requester excluded, rounded — DT-08 | Specified (Ph3) |
 | V-18 | Referred drawings leak the buyer via title blocks | Title-block and metadata removal with preview; spec-only fallback — DT-09, AI-12 | Specified |

@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Product** | Handel Network |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-11-28 |
-| **Implements** | [`01-requirements.md`](01-requirements.md) v1.0 |
+| **Implements** | [`01-requirements.md`](01-requirements.md) v1.1 |
 | **Evidence** | [`00-evidence.md`](00-evidence.md) |
-| **Related** | [`00-overview.md`](00-overview.md) · [`03-architecture.md`](03-architecture.md) v1.0 · [`review-fixes.md`](review-fixes.md) |
+| **Related** | [`00-overview.md`](00-overview.md) · [`03-architecture.md`](03-architecture.md) v1.1 · [`05-build-plan.md`](05-build-plan.md) · [`external-dependencies.md`](external-dependencies.md) · [`review-fixes.md`](review-fixes.md) |
 
 ### Change log
 
@@ -18,6 +18,7 @@
 | 0.2.1 | No field visits: team-made and public test data (T-1 to T-6); pilot-only metrics marked |
 | 0.3 | Phone calls as a channel (§5.6, MSG-17 to MSG-19, AI-10, AT-17 to AT-19) |
 | **1.0** | **Business product.** Network products added as modules M-17 to M-27 (catalogue, requests and bids, seller agent, orders and fulfilment, gigs, trust, payments and escrow, logistics, finance, disputes, accounts). New rules: optimality (§8.8), process time (§8.9), extraction checks (§8.10), fees (§8.11), escrow release (§8.12), scoring (§8.13), distance and fulfilment (§8.14), approvals and awards (§8.15). Review fixes V-01 to V-25 specified. Releases R0–R2 replaced by phases Ph0–Ph4. JanAI Café operator renamed local operator. Section numbers kept so existing code references still resolve. |
+| **1.1** | **Build-own policy** (BIZ-13, REL-01 to REL-07). The web app / PWA is the primary interface and chat apps deliver messages (D-02). M-22 uses Handel's own verification; M-23 runs on Handel's own ledger with direct payments first, the own escrow simulator for tests and staging, and a licensed partner later (D-12); M-24 is Handel's own transporter network bidding through M-18 (D-13). New: ledger rules RULE-LG1 to RULE-LG6 (§8.16), data entities for the ledger, MSG-30 and MSG-31 for direct payments, AT-34 to AT-37. §13 lists relaxations instead of partners. |
 
 ---
 
@@ -64,7 +65,7 @@ Every module traces back to requirement IDs. Anything that still needs validatin
 | ID | Decision | Instead of | Why | Traces to |
 |---|---|---|---|---|
 | D-01 | **An agent per business, meeting other agents on a network.** Marketplace features are tools the agents use. | A self-serve marketplace that users operate by hand | Users want work done for them; a network of agents also helps the cold start, because a single factory gets value before the network is dense. | AG-01 to AG-07, FR-MKT-01 |
-| D-02 | A **messaging layer independent of any one app**, plus a **web app** for listing, ordering and management. Telegram first; WhatsApp where users need it; owner relay for anyone who joins neither. | Building for one chat app only | Chat suits owners on the shop floor; the web app suits catalogues, orders and dashboards. | FR-BUY-02, NF-05, NF-10, NF-11 |
+| D-02 | A **messaging layer independent of any one app**, plus Handel's **own web app / PWA** as the primary interface for listing, ordering, management and every case's state. Chat apps (Telegram first, WhatsApp where users need it) deliver messages, voice notes and buttons (REL-04); owner relay covers anyone who joins neither. All conversation state stays in Handel. | Building for one chat app only | Chat suits owners on the shop floor; the web app suits catalogues, orders and dashboards; keeping state in Handel means no channel holds the business. | FR-BUY-02, NF-05, NF-10, NF-11, BIZ-13 |
 | D-03 | Downward bidding is a **reverse auction run by the agent**: a sealed first round, then up to 2 improvement rounds with truthful rank-band feedback. | An open public reverse auction | Suppliers compete without seeing each other; the owner keeps the award decision. | FR-BUY-08, BD-01, BD-02, SEC-11 |
 | D-04 | **Relationship mode** per supplier: compared quietly, never pushed through rounds. | Every supplier in every auction | Protects suppliers who give credit. | FR-BUY-14 |
 | D-05 | **Deals** are matched to buyers with a need; a buyer may accept or make **one sealed offer** within their ceiling. | Open upward bidding among buyers | Open upward bidding pushes up what Handel's own users pay. | FR-BUY-11, FR-POOL |
@@ -74,8 +75,8 @@ Every module traces back to requirement IDs. Anything that still needs validatin
 | D-09 | Launch in **industrial goods and fabrication services** (metals, fasteners, consumables, job work). Categories are configuration. **[A-1]** | All categories at once | Standard specs and weight-based conversions make accuracy testable; density in one cluster before breadth. | FR-CAT-02 |
 | D-10 | Languages **per cluster**: the cluster's main language + English (including mixed speech), then more. **[A-2]** | Many languages at once | Depth over breadth; quality measured on labelled data. | NF-02, NF-03 |
 | D-11 | **Fee-neutral ranking:** one fee per order whichever seller wins; fees never enter ranking. | A percentage of deal value | A value-based cut would reward the agent for higher prices, contradicting its loyalty. | BIZ-01, BIZ-02 |
-| D-12 | **Partner escrow:** an RBI-authorised payment aggregator or bank holds funds; Handel holds the release rules. | Holding funds in Handel's account | Holding funds needs payment-aggregator authorisation with a high net-worth requirement; partners already have it. | BIZ-05, FR-PAY-01, LEG-02 |
-| D-13 | **Partner logistics:** aggregators and transporters; no owned fleet. | Owning vehicles | Asset-light, available everywhere at once. | FR-LOG-05 |
+| D-12 | **Own ledger, direct payments first, partner escrow later.** Handel records every order's money in its own ledger (§8.16). The parties pay each other directly, labelled unprotected, until escrow volume justifies a partner; then an RBI-authorised payment aggregator or bank holds funds and Handel holds the release rules (REL-01). | Holding funds in Handel's account; depending on a partner from day one | Holding funds needs payment-aggregator authorisation; the ledger and release rules are Handel's own either way, so adding a partner changes one adapter. | BIZ-05, FR-PAY-01, FR-PAY-09, LEG-02 |
+| D-13 | **Own transporter network:** transporters join Handel as units and bid on freight requests through the request-and-bid flow (M-18); no owned fleet, no logistics partner API. | Owning vehicles; depending on a logistics aggregator | Asset-light, and the freight market becomes part of Handel's own network. | FR-LOG-01, FR-LOG-05, BIZ-13 |
 | D-14 | **Scores only from completed network transactions**, each with its reasons and a dispute path. | Self-declared ratings or reviews | Reviews are easy to fake; transactions aren't. | FR-TRUST-04, BIZ-07 |
 | D-15 | **Business-to-business only.** | Serving consumers too | Consumer sales bring different rules, returns and support; industrial buyers are the target. | BIZ-12 |
 
@@ -102,10 +103,10 @@ Our claim is limited to these differences.
 | **Supplier or trader** (ST-02) | Chat, bid page, web app, or through a buyer's relay | List, quote, bid, post deals, fulfil, opt out, ask for their data | See other bidders' identities or prices |
 | **Buyer business** (ST-03) | Chat, web app, or via a factory owner | Order, post requests, send enquiries, approve, dispute | Interact as an individual consumer (BIZ-12) |
 | **Job-work unit** (ST-06) | Chat, web app | Bid on matching gigs, deliver milestones, receive referrals | See gigs outside its verified capability as biddable |
-| **Transporter or logistics partner** (ST-04) | Chat, relay, partner API | Quote and carry freight, update status | See goods prices |
+| **Transporter** (ST-04) | Chat, web app, relay (a unit on the network) | Bid on freight requests, carry freight, update delivery status | See goods prices |
 | **Local operator** (ST-07) | Operator mode in chat + web console | Onboard units, record consent, verify documents and sites, enter rate-builder inputs | Approve anything for a unit |
 | **Handel operations** (ST-11) | Operations console | Review held accounts, run the dispute desk, handle grievances | Change a unit's limits or approve its commitments |
-| **Escrow partner** (ST-08) | Partner API | Hold, release and refund funds on signed instructions | — |
+| **Escrow partner** (ST-08, REL-01, once live) | Partner API | Hold, release and refund funds on signed instructions | — |
 | **Agent** | All of the above | Every action not reserved for a person | Award, pay, release outside agreed rules, send a commitment without approval, share personal data, or exceed a limit |
 
 ## 5. Interaction model
@@ -116,11 +117,11 @@ Our claim is limited to these differences.
 
 | Channel | Role | Limits Handel must respect |
 |---|---|---|
-| **Telegram bot** | Default chat channel at launch | A bot can't message someone first; an invite link solves this (§5.3). |
+| **Telegram bot** | Default chat delivery channel at launch (REL-04) | A bot can't message someone first; an invite link solves this (§5.3). |
 | **WhatsApp Business** | Where users won't use Telegram **[A-12]** | Business-initiated messages need approved templates and are charged; free-form only within 24 hours of the person's last message. Check current terms before building. |
 | **Phone call** (Ph2) | Voice channel for suppliers and owners (§5.6) | Calling rules: no cold calls, consent first, business hours, Handel's own Indian number. |
 | **Owner relay** | Fallback for anyone who joins no channel | Handel drafts; the owner forwards; replies come back and are parsed, labelled *sender unverified* (SEC-06). |
-| **Web app** (Ph1) | Catalogue, orders, requests, gigs, dashboards, settings (§5.7) | Light pages for slow connections (NFS-04). |
+| **Web app / PWA** (Ph0 case page, full app Ph1) | Primary interface: catalogue, orders, requests, gigs, dashboards, settings (§5.7) | Light pages for slow connections (NFS-04). |
 
 ### 5.2 Owner
 - **Input:** voice notes (primary), text, photos (drawings, slips, samples, price lists), forwarded messages.
@@ -373,7 +374,7 @@ Every purchase, request, order, deal, pool, enquiry, gig, referral and dispute i
 ### M-20 Orders and fulfilment
 - An **order** is created from a catalogue checkout, an awarded bid, an awarded quote, or an accepted deal. It carries the **exact terms** (goods, quantity, price, fulfilment mode and cost, charges, taxes, payment terms, delivery date, **inspection terms**) and their hash (RULE-A2).
 - **Fulfilment modes:** *door delivery* (seller's own transport or a logistics booking via M-24); *pickup* (buyer collects at the seller's location in a time window); *own vehicle* (seller sets a loading slot; vehicle and driver details shared with consent).
-- **Payment:** escrow by default (M-23); *unprotected* direct payment allowed and labelled (FR-PAY-06).
+- **Payment:** direct payment between the parties, labelled *unprotected*, until a REL-01 escrow partner is live (FR-PAY-06, FR-PAY-10); escrow by default once it is (M-23). Either way the order has a ledger book (§8.16).
 - **Proof of delivery** at handover: photo, delivery code or signature, and weight slip or test certificate where the inspection terms require it.
 - **Invoices:** the seller's tax invoice is attached to the order; Handel's fee invoice is separate (FR-CAT-08).
 
@@ -388,8 +389,12 @@ Every purchase, request, order, deal, pool, enquiry, gig, referral and dispute i
 8. **Split jobs (Ph3):** a lead unit coordinates sub-awards, each with its own approval and milestones.
 
 ### M-22 Trust: verification and scores
-**Verification**
-- **Business identity** (FR-TRUST-01): GST registration and status, PAN, Udyam, MCA records as applicable, checked against official sources through verification services **[A-21]**. Name and address must match across records.
+**Verification** (Handel's own; no outside verification service, BIZ-13)
+- **Format and checksum:** GSTIN structure and check character, PAN structure, Udyam number format; the PAN inside a GSTIN must match the PAN given.
+- **Documents:** the unit uploads its GST certificate, PAN card, Udyam certificate or incorporation papers; Handel's own OCR (`ocr` port) and extraction read them; the same RULE-V checks apply.
+- **Cross-matching:** legal name, trade name and address must agree across documents and the profile; mismatches go to review.
+- **Operator review:** a local operator or Handel operations reviews documents in the console and records the outcome.
+- **Official portals by hand:** operators may look up a registration on an official public portal, within that portal's terms; no scraping or automated querying **[A-21]**. The result, the portal and the date are recorded.
 - **Levels:** *self-declared* → *document-verified* → *site-verified* (operator visit or live video walk-through).
 - **Capability:** each machine and process line carries how it was verified (FR-TRUST-03).
 - **Re-checks:** periodic and on risk signals (FR-TRUST-08).
@@ -401,17 +406,20 @@ Every purchase, request, order, deal, pool, enquiry, gig, referral and dispute i
 - New units are labelled **new**, with no score rather than a low one.
 
 ### M-23 Payments and escrow
-- **Partner:** an RBI-authorised payment aggregator or bank escrow service **[A-22]**. Handel never holds funds (BIZ-05).
-- **Flow:** buyer pays into the order's escrow → seller fulfils → proof of delivery → inspection window → release to seller minus Handel's fee (RULE-E1 to RULE-E6). Disputes pause release.
-- **Gigs:** released per approved milestone.
-- **Instructions** to the partner are signed, idempotent and logged; partner webhooks are signature-verified (SEC-13).
-- **Reconciliation** daily against the partner's records (FR-PAY-07).
-- **Payout accounts** are verified by the partner (penny-drop or equivalent); changes need step-up authentication and a cooling-off period (SEC-14).
+- **Own ledger** (§8.16): every order has a double-entry book in integer paise, whatever the payment mode. Balances (due, paid, held, released, refunded, fees) are derived from journals. Handel never holds funds (BIZ-05).
+- **Direct payments first** (REL-01): the buyer pays the seller by UPI or bank transfer (MSG-30), uploads proof, and the seller confirms receipt (MSG-31); only then is the payment recorded. The order is labelled *unprotected* (FR-PAY-06, FR-PAY-10). Handel's fee is invoiced separately (RULE-FEE4).
+- **Own escrow simulator:** implements the full `payments` port (hold, release, refund, statement) for tests and staging, so release rules RULE-E1 to RULE-E6 and disputes are exercised end to end before any partner exists.
+- **Partner escrow later:** an RBI-authorised payment aggregator or bank escrow service **[A-22]** plugs in behind the same port. Flow: buyer pays into the order's escrow → seller fulfils → proof of delivery → inspection window → release to seller minus Handel's fee (RULE-E1 to RULE-E6). Disputes pause release.
+- **Gigs:** released per approved milestone (escrow) or confirmed per milestone (direct).
+- **Instructions** to the partner or simulator are signed, idempotent and logged; partner webhooks are signature-verified (SEC-13).
+- **Reconciliation** daily: escrow orders against the partner's or simulator's statement, direct orders against proofs and confirmations (FR-PAY-07).
+- **Payout accounts** (escrow mode) are verified by the partner (penny-drop or equivalent); changes need step-up authentication and a cooling-off period (SEC-14). In direct mode the seller's own payment details are shown to the buyer only for that order, and changes follow the same step-up rule.
 - **Cross-border (Ph4):** via a partner authorised for cross-border payment aggregation only (FR-PAY-08).
 
 ### M-24 Logistics
-- **Quotes** from logistics partners and transporters for an order's route and load (FR-LOG-01); the best one is used in the door-delivery total.
-- **Booking and tracking** through partner APIs (Ph2).
+- **Own transporter network:** transporters join as units (M-01, M-22) with routes, vehicle types and capacity.
+- **Freight requests** go through the request-and-bid flow (M-18): a delivery request for an order's route and load reaches matching transporters, who bid one all-inclusive freight figure; the best bid is used in the door-delivery total (FR-LOG-01).
+- **Booking and tracking** (Ph2): the buyer books a transporter's bid; the transporter updates the order's states (picked up, in transit, delivered) and records proof of delivery (FR-LOG-02).
 - **Loading slots** for own-vehicle collection (FR-LOG-03).
 - **Combined loads and return loads** (Ph3).
 - Any Handel logistics fee is a fixed booking fee, disclosed (FR-LOG-05).
@@ -709,6 +717,17 @@ From Ph1, §8.2 is the landed-cost factor inside the optimality score (§8.8) an
 | RULE-A3 | Approvals are single-use and expire (default 24 hours). |
 | RULE-A4 | Confirmations are idempotent on (award ID, counterparty); a duplicate has no effect. |
 
+### 8.16 Own ledger
+
+| Rule | Definition |
+|---|---|
+| RULE-LG1 | **Balanced by construction:** every money event is a journal of at least two non-zero postings in integer paise that sum to zero (positive = debit). The database refuses an unbalanced journal at commit. |
+| RULE-LG2 | **Append-only and idempotent:** journals are never edited or deleted; a correction is a new journal. A journal ID is the instruction or event ID; repeating it with the same content has no effect, and reusing it with different content is rejected. |
+| RULE-LG3 | **One book per order:** the first journal places the order (`place`: buyer due +T, order −T) and an order is placed once. Accounts: order, buyer due, held, direct paid, seller released, fee, seller fee due, buyer refunded. |
+| RULE-LG4 | **Limits:** hold, direct payment and cancel never exceed the amount still due; release and refund never exceed what is held; a release's fee is between zero and the released amount. No balance goes below zero. |
+| RULE-LG5 | **Protected or unprotected, never both:** an order paid directly (with proof and the seller's confirmation) can't also use escrow, and an escrow order can't be paid directly. Fees on direct orders are invoiced (`fee_invoice`), never deducted. |
+| RULE-LG6 | **Derived balances:** due, paid, held, released, refunded and fees are computed from journals, never stored. Reconciliation compares them with the partner's or simulator's statement, or with direct-payment proofs and confirmations (FR-PAY-07). |
+
 ## 9. Data model
 
 Entities and key fields. Storage design belongs in the architecture document.
@@ -724,7 +743,7 @@ Entities and key fields. Storage design belongs in the architecture document.
 | **Capability** | unit_id, machine_type, limits, connected_kw, scrap_pct, verified_by |
 | **Category** | id, name, spec_schema, units, pack_sizes, conversion_rule, plausible_band, inspection_window |
 | **Supplier** (book entry) | id, unit_id, name, phone, goods[], area, mode (compete / relationship), source, network_unit_id?, consent_status, language |
-| **Transporter** | id, name, phone, routes[], rate_basis, book_rate, consent_status |
+| **Transporter** | id, name, phone, routes[], rate_basis, book_rate, consent_status, network_unit_id? (a transporter on the network is a unit) |
 | **Listing** | id, seller_unit_id, category_id, spec, pack_size, price_slabs[], gst_pct, stock_or_lead_time, dispatch_location_ids[], fulfilment_modes[], min_order, valid_until, promoted? |
 | **SellerRateCard** | seller_unit_id, items[{spec, slabs, valid_until}], limits{min_price, max_qty, area, lead_time, payment_terms}, auto_bid_categories[] |
 | **Need** | id, unit_id, category_id, spec, qty, unit, needed_by, location_id, fulfilment_mode, ceiling?, target?, decision_deadline, status |
@@ -736,7 +755,11 @@ Entities and key fields. Storage design belongs in the architecture document.
 | **Optimality** | offer_id, weights, factors{cost, delivery, reliability, distance, credit, risk}, score, explanation |
 | **Order** | id, buyer_unit_id, seller_unit_id, source (checkout / award / deal), lines[], fulfilment{mode, cost, slot?, vehicle?}, payment_terms, delivery_date, inspection_terms, terms_hash, award_id, state, protected (escrow?) |
 | **ProofOfDelivery** | order_id, kind[], evidence_refs[], recorded_by, at |
-| **EscrowTxn** | id, order_or_gig_id, partner_ref, kind (fund / release / refund / fee), amount_paise, instruction_id, state, reconciled_at |
+| **EscrowTxn** | id, order_or_gig_id, partner_ref, kind (fund / release / refund / fee), amount_paise, instruction_id, state, reconciled_at (partner or simulator view; mirrors ledger journals) |
+| **LedgerOrder** | order_id, buyer_unit_id, seller_unit_id, mode (direct / simulator / partner), partner_ref?, total_paise |
+| **LedgerJournal** | order_id, id (instruction or event ID), seq, kind (place / cancel / hold / direct_payment / release / refund / fee_invoice), reference (proof or partner reference) |
+| **LedgerPosting** | order_id, journal_id, n, account, amount_paise (signed) |
+| **PaymentProof** | proof_id, order_id, amount_paise, evidence_key, submitted_at, confirmed_by? |
 | **PayoutAccount** | unit_id, partner_token, verified_at, changed_at, cooling_off_until |
 | **Deal** | id, seller_unit_id, category_id, qty, price_basis, expires_at, status, offers[] |
 | **Pool** | id, members[{unit_id, qty, share, approved}], case_id, split_table |
@@ -745,7 +768,7 @@ Entities and key fields. Storage design belongs in the architecture document.
 | **Gig** | id, poster_unit_id, services[], spec, drawing_refs{original, redacted}, material_by (poster / job_worker), qty, tolerances, deadline, inspection_terms, state |
 | **Milestone** | gig_id, seq, name, share_pct, evidence_refs[], approved_at?, released_at? |
 | **Referral** | id, enquiry_id, from_unit, to_unit, shared_fields[], redacted_drawing_ref, buyer_consent, terms_text, status |
-| **Verification** | unit_id, check (gst / pan / udyam / mca / site / capability), source, result, checked_at, next_check_at |
+| **Verification** | unit_id, check (gstin_format / pan_format / document / cross_match / operator_review / portal_manual / site / capability), source, result, checked_by, checked_at, next_check_at |
 | **ScoreEntry** | unit_id, side (seller / buyer), component, transaction_ref, value, at, disputed? |
 | **Dispute** | id, case_ref, raised_by, reason, evidence_refs[], deadlines, outcome, escrow_instruction_id |
 | **FeeSchedule** | version, category_id, slabs[{min_paise, max_paise, fee_paise}], payer, effective_from |
@@ -793,6 +816,8 @@ Templates are in English here and delivered in the recipient's language. Every m
 | MSG-27 | Job-work unit | New matching gig | "A job matching your machines: {services}, {qty} pcs, by {date}. Bid by {deadline}: {gig_link}" |
 | MSG-28 | Poster | Milestone ready | "Gig {gig_id}: {milestone} is ready with evidence. [Approve] [Request changes]" |
 | MSG-29 | Unit | Verification result | "Your {check} check is {result}. {next_step}" |
+| MSG-30 | Buyer | Pay directly (unprotected) | "Order {order_id}: please pay ₹{total} to {seller} by UPI or bank transfer ({payment_details}) by {deadline}, then send the payment reference or a photo of the receipt. This order is **not protected by escrow**." [Upload proof] |
+| MSG-31 | Seller | Confirm a direct payment | "{buyer} says they paid ₹{amount} for order {order_id} (ref {reference}). Did you receive it?" [Received] [Not received] |
 
 ## 11. AI capabilities
 
@@ -843,18 +868,23 @@ Behaviour specifications; model choices are in the architecture document.
 | NFS-15 | Call conduct (Ph2) | 100% of outgoing calls open with the AI disclosure; 0 calls outside business hours; consent before any business question | DT-01, LEG-07 |
 | NFS-16 | Cost per order | Model, speech and messaging cost per completed order tracked; alert when above 25% of the fee earned on it | NF-13 |
 
-## 13. Partners, simulation and disclosure
+## 13. Relaxations, simulation and disclosure
+
+Handel's own code does the work (BIZ-13). Outside services are used only as listed in requirements §19 (REL-01 to REL-07), each behind a port with an in-memory fake.
 
 | Integration | Approach | Label shown |
 |---|---|---|
-| Messaging | Real Telegram bot; WhatsApp adapter when needed | — |
-| Escrow and payments | RBI-authorised partner's escrow; sandbox in development | "Held by {partner}" on every escrow order; "Unprotected" on direct-payment orders |
-| Business verification | Verification service querying official records | Check, source and date on each profile |
-| Logistics | Partner APIs and transporter quotes | Partner name on bookings |
+| Messaging (REL-04) | Real Telegram bot; WhatsApp adapter when needed; the web app / PWA is Handel's own | — |
+| Payments (REL-01) | Own ledger; direct payments first; own escrow simulator in development and staging; licensed partner escrow later | "Unprotected" on direct-payment orders; "Held by {partner}" on escrow orders; "Simulated" on simulator orders outside production |
+| Business verification | Own checks (format and checksum, documents with own OCR, cross-matching, operator review, manual portal checks within terms) | Check, method, checker and date on each profile |
+| Logistics | Own transporter network bidding on freight requests (M-24) | Transporter name on bookings |
+| Distance | Own straight-line distance; PostGIS for radius search; self-hosted road routing later | "approx." on straight-line distances |
+| Models and speech (REL-02, REL-03) | Self-hosted open models as the target; hosted APIs as adapters until the eval gate passes | — |
+| OTP and email (REL-05) | Own codes; delivery by verified Telegram chat or email magic link first, SMS gateway as fallback | — |
 | Reference prices | Licensed or public source with date, or network median under DT-08 | Source and date on every benchmark |
-| Phone calls (Ph2) | Real number; team phones and consenting pilot users until LEG-07 clears | Spoken disclosure |
+| Phone calls (REL-07, Ph2) | Real number; team phones and consenting pilot users until LEG-07 clears | Spoken disclosure |
 | Sample or test data | Seeded data in non-production environments, and sample catalogue items during cluster onboarding | "Sample" on every sample record (DT-03) |
-| Payments by Handel itself | **Not built**, by design (BIZ-05) | — |
+| Holding funds in Handel's own account | **Not built**, by design (BIZ-05) | — |
 
 ## 14. Quality and evaluation plan
 
@@ -914,13 +944,17 @@ We report **measured values**; targets are aims, not claims **[A-10]**. Test dat
 | AT-31 | Given a new unit with no completed orders, then it is labelled "new" with no score, and its offers get a neutral reliability factor. | FR-TRUST-05, RULE-O1, RULE-S4 |
 | AT-32 | Given a seller changes the payout account, then a PIN is required and the next payout waits for the cooling-off period. | SEC-14 |
 | AT-33 | Given the audit chain is tampered with and re-hashed, then verification fails against the external anchor. | SEC-09 |
+| AT-34 | Given a fresh clone with no `.env` and no external keys, when the stack starts, then migrations run, `/health/ready` returns 200 and the worker heartbeats, using fakes, own implementations and fixtures only. | NF-15, BIZ-13 |
+| AT-35 | Given a direct-payment order, when the buyer uploads a UPI reference, then nothing is recorded until the seller confirms; after confirmation the ledger shows the amount paid, the order is labelled unprotected, and a later escrow hold is refused. | FR-PAY-06, FR-PAY-09, FR-PAY-10, RULE-LG5 |
+| AT-36 | Given a unit enters a GSTIN with a wrong check character or a PAN that doesn't match it, then onboarding rejects it before any document review; given matching documents, an operator's review raises the unit to document-verified with method, checker and date shown. | FR-TRUST-01, FR-TRUST-02 |
+| AT-37 | Given an order for door delivery, when a freight request goes to network transporters on that route, then their sealed bids are compared and the best one appears in the door-delivery total. | FR-LOG-01, M-18, M-24 |
 
 ## 16. Release scope (phases)
 
 | Phase | Contents | Gate |
 |---|---|---|
-| **Ph0 Foundation** | M-01, M-02, M-03, M-04 (with extraction checks), M-05, M-07 (landed-cost ranking, terms-hash approvals, idempotent awards), M-11 (process-time model), M-12, M-13, M-14, M-16 (Telegram + relay); company and IP (LEG-01); pilot unit live | Pilot unit runs real purchases and costed quotes for 4 weeks; AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13 and AT-20 to AT-23 pass |
-| **Ph1 Cluster MVP** | M-06, M-07 (optimality), M-08 (discovery), M-09, M-15, M-16 (web app), M-17, M-18, M-19, M-20, M-22 (verification), M-23, M-24 (quotes, slots), M-26, M-27; fee schedule; legal terms | 20–30 active units in one cluster; first escrow orders released; AT-05, AT-11, AT-24 to AT-29 and AT-31 to AT-33 pass |
+| **Ph0 Foundation** | M-01, M-02, M-03, M-04 (with extraction checks), M-05, M-07 (landed-cost ranking, terms-hash approvals, idempotent awards), M-11 (process-time model), M-12, M-13, M-14, M-16 (Telegram + relay + read-only case page); own ledger rules; company and IP (LEG-01); pilot unit live | Pilot unit runs real purchases and costed quotes for 4 weeks; AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13, AT-20 to AT-23 and AT-34 pass |
+| **Ph1 Cluster MVP** | M-06, M-07 (optimality), M-08 (discovery), M-09, M-15, M-16 (web app), M-17, M-18, M-19, M-20, M-22 (own verification), M-23 (own ledger, direct payments, escrow simulator), M-24 (own transporter network: freight bids, slots), M-26, M-27; fee schedule; legal terms | 20–30 active units in one cluster; first orders completed and reconciled in the own ledger; AT-05, AT-11, AT-24 to AT-29, AT-31 to AT-33 and AT-35 to AT-37 pass (AT-27 against the own escrow simulator until a partner is live) |
 | **Ph2 Gigs and trust** | M-21, M-22 (scores), M-10, M-24 (booking, tracking), freight requests, phone calls (§5.6) | Completed gigs with milestone releases; scores live; AT-14, AT-15, AT-17 to AT-19, AT-30 pass |
 | **Ph3 Scale** | More clusters and categories, M-08 benchmarks, M-25, combined and return loads, split gigs, ONDC connection | Second cluster at density; KPI targets per cluster |
 | **Ph4 Cross-border** | Cross-border payments via partner; export documents by parties | Partner live; first cross-border order |
@@ -951,8 +985,8 @@ We report **measured values**; targets are aims, not claims **[A-10]**. Test dat
 | A-18 | Quote calls to known suppliers with disclosure and consent are allowed on a regular Indian number | Telephony provider compliance (LEG-07) |
 | A-19 | Local operators can be recruited and paid per activated unit | Ph1 cluster launch |
 | A-20 | Default request radius and notification cap (e.g. 25 km, 15 sellers) fit the cluster | Ph1 data |
-| A-21 | Verification services can check GST, PAN, Udyam and MCA records at a usable cost | Partner evaluation (OQ-06) |
-| A-22 | An escrow partner offers marketplace escrow with release instructions by API at a usable cost | Partner evaluation (OQ-03) |
+| A-21 | Handel's own checks (format, documents, cross-matching, operator review, manual portal checks within terms) are enough for each verification level, at an operator workload the cluster can carry | Pilot and Ph1 operator data (OQ-06, OQ-13) |
+| A-22 | Direct payments with proof and seller confirmation are acceptable to cluster units until escrow volume justifies a partner; a partner offering marketplace escrow with release instructions by API exists at a usable cost when needed | Ph1 dispute data; partner evaluation (OQ-03) |
 | A-23 | Default inspection windows and dispute response times per category are acceptable to both sides | Ph1 data |
 | A-24 | Default optimality weights match what buyers would choose | Q-13 |
 | A-25 | Fee slabs leave buyers and sellers better off than their current way of trading | Pricing tests (OQ-05) |
@@ -962,7 +996,7 @@ We report **measured values**; targets are aims, not claims **[A-10]**. Test dat
 
 | Requirement | Specified in |
 |---|---|
-| BIZ-01 to BIZ-12 | D-11 to D-15, §8.11, RULE-O4, M-17, M-23, M-27, AT-29 |
+| BIZ-01 to BIZ-13 | D-02, D-11 to D-15, §8.11, §13, RULE-O4, M-17, M-23, M-27, AT-29, AT-34 |
 | FR-BUY-01 to FR-BUY-07 | M-02 to M-05, M-07, M-12, §8.1, §8.2 |
 | FR-BUY-08, FR-BUY-14 | M-06, §8.3, D-03, D-04 |
 | FR-BUY-09, FR-BUY-12 | M-08, D-06 |
@@ -978,15 +1012,15 @@ We report **measured values**; targets are aims, not claims **[A-10]**. Test dat
 | FR-RFQ-01 to FR-RFQ-07 | M-18, §7.5, §8.14 |
 | FR-SELL-01 to FR-SELL-05 | M-19, M-09 |
 | FR-GIG-01 to FR-GIG-08 | M-21, §7.6, RULE-F2, RULE-E5 |
-| FR-TRUST-01 to FR-TRUST-09 | M-22, §8.13 |
-| FR-PAY-01 to FR-PAY-08 | M-23, §8.11, §8.12 |
-| FR-LOG-01 to FR-LOG-05 | M-24, M-20 |
+| FR-TRUST-01 to FR-TRUST-09 | M-22, §8.13, AT-36 |
+| FR-PAY-01 to FR-PAY-10 | M-23, §8.11, §8.12, §8.16, D-12, AT-35 |
+| FR-LOG-01 to FR-LOG-05 | M-24, M-20, M-18, D-13, AT-37 |
 | FR-FIN-01 to FR-FIN-03 | M-25 |
 | FR-DSP-01 to FR-DSP-05 | M-20, M-26, §7.7 |
 | FR-ACC-01 to FR-ACC-03 | M-27, §4 |
 | AG-01 to AG-07 | M-12, M-13, §7, AT-01 to AT-11 |
 | BD-01 to BD-05 | RULE-B4, RULE-B6, RULE-F1, M-07, M-11, M-13, M-23 |
-| NF-01 to NF-14 | §5, §12 |
+| NF-01 to NF-15 | §5, §12, AT-34 |
 | DT-01 to DT-10 | M-13, M-15, M-08, MSG-01, §13, NFS-09, NFS-10 |
 | SEC-01 to SEC-14 | §8.10, §8.15, M-04, M-13, M-23, §5.6, AT-20 to AT-23, AT-32, AT-33 |
 | LEG-01 to LEG-08 | §13, §16, `04-implementation-plan.md` |

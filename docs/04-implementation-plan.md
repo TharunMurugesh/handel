@@ -3,9 +3,10 @@
 | | |
 |---|---|
 | **Product** | Handel Network |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-11-28 |
-| **Implements** | [`03-architecture.md`](03-architecture.md) v1.0 · [`02-specification.md`](02-specification.md) v1.0 · [`01-requirements.md`](01-requirements.md) v1.0 |
+| **Implements** | [`03-architecture.md`](03-architecture.md) v1.1 · [`02-specification.md`](02-specification.md) v1.1 · [`01-requirements.md`](01-requirements.md) v1.1 |
+| **Task-level plan** | [`05-build-plan.md`](05-build-plan.md): epics, tasks with acceptance tests and estimates, sprints, critical path |
 | **Replaces** | v0.2 (hackathon plan P0–P9 with R0/R1/R2 releases and a 27 Dec finale) |
 
 ### Change log
@@ -14,6 +15,7 @@
 |---|---|
 | 0.1 – 0.2 | Hackathon plan: phases P0–P9, PC (phone calls), team tracks A–D, R0/R1/R2 releases |
 | **1.0** | **Business plan.** Phases Ph0–Ph4 with gates. Completed hackathon phases P0–P2 kept as history (Appendix A, renamed H0–H2). Old P3–P9 work redistributed into Ph0 and Ph1; phone calls moved to Ph2 behind a measured go/no-go (V-01). Every review fix V-01 to V-25 scheduled (§9). |
+| **1.1** | **Build-own policy** (BIZ-13, ADR-021). W1.6 becomes the own ledger with direct payments and the own escrow simulator (partner escrow only under REL-01); W1.7 own verification; W1.9 own transporter network; W1.12 self-hosted observability. New W1.16 self-hosted model evaluation. Status updated for the v1.1 cleanup. Task-level detail moved to `05-build-plan.md`. |
 
 ---
 
@@ -23,6 +25,7 @@
 - Workstreams inside a phase can run in parallel once their dependencies are met.
 - **Nothing in a later phase may break an earlier gate.** Every gate's automated tests stay in CI.
 - Each workstream lists the spec modules (M-xx), acceptance scenarios (AT-xx), metrics (Q-xx, KPI-xx) and review fixes (V-xx) it delivers, so progress maps back to the requirements.
+- Tasks, estimates, owners' roles and sprint layout are in [`05-build-plan.md`](05-build-plan.md). This file keeps the phases, gates and status.
 - Dates are **targets**, not deadlines. If a phase slips, cut Shoulds first (§7), never a Must or a safety item.
 
 ## 2. Status at 28 Nov 2026
@@ -30,18 +33,19 @@
 | Area | State |
 |---|---|
 | Scaffold, CI, fixtures, ports with fakes (H0) | **Done**, except running Compose on two machines and creating external accounts |
+| Build-own cleanup (v1.1) | **Done**: settings split into core and relaxations with fail-fast checks; feature flags; new ports (payments, otp, notify, geo, ocr, anchor) with fakes; own ledger rules and Postgres ledger (migration 0003); own escrow simulator and direct mode; own geo, anchors and file storage; self-hosted LLM and speech adapter stubs; licence check, secret scan and vendor-SDK contracts in CI; offline compose. See `cleanup-report.md` |
 | Deterministic core (H1): money, landed cost, ranking, bidding, purchase state machine, policy gate | **Done**; 100% branch coverage on `handel/domain`. Open: Q-03 cases re-derived by a second person |
 | Durable runtime (H2): queue, outbox, timers, audit chain, consent gate, RLS, encrypted phones | **Done**; crash test passing |
 | Award terms digest (part of V-08) | **Done** in `policy/gate.py`; to be extended to the full RULE-A2 field set |
 | Application layer (use cases), channel adapters, LLM gateway | Not started |
-| Docs | v1.0 (this rewrite) |
+| Docs | v1.1 (build-own policy) |
 
 ## 3. Phases at a glance
 
 | Phase | Target window | Theme | Gate (summary) |
 |---|---|---|---|
-| **Ph0 Foundation** | Dec 2026 – Feb 2027 | Company and IP; review fixes; buyer agent (buy loop and quoting) on Telegram; pilot at one unit | 4 weeks of real purchases and costed quotes at the pilot unit; AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13, AT-20 to AT-23 |
-| **Ph1 Cluster MVP** | Mar – Jun 2027 | Catalogue, requests and bids, seller agent, orders, partner escrow, verification, disputes, web app, managed hosting | 20–30 active units in one cluster; first escrow orders released; AT-05, AT-11, AT-24 to AT-29, AT-31 to AT-33 |
+| **Ph0 Foundation** | Dec 2026 – Feb 2027 | Company and IP; review fixes; buyer agent (buy loop and quoting) on Telegram; pilot at one unit | 4 weeks of real purchases and costed quotes at the pilot unit; AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13, AT-20 to AT-23, AT-34 |
+| **Ph1 Cluster MVP** | Mar – Jun 2027 | Catalogue, requests and bids, seller agent, orders, own ledger with direct payments, own verification, own transporter network, disputes, web app, managed hosting | 20–30 active units in one cluster; first orders completed and reconciled in the own ledger; AT-05, AT-11, AT-24 to AT-29, AT-31 to AT-33, AT-35 to AT-37 |
 | **Ph2 Gigs and trust** | Jul – Oct 2027 | Gigs, scores, pooling, logistics booking, phone calls | Completed gigs with milestone releases; scores live; AT-14, AT-15, AT-17 to AT-19, AT-30 |
 | **Ph3 Scale** | Nov 2027 → | More clusters and categories, benchmarks, finance partners, ONDC | Second cluster at density |
 | **Ph4 Cross-border** | Later | Cross-border payments via an authorised partner | First cross-border order |
@@ -108,7 +112,7 @@
 
 **Ph0 gate**
 - [ ] W0.1 complete (company, founders' agreement, IP cleared).
-- [ ] AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13 and AT-20 to AT-23 pass on staging.
+- [ ] AT-01 to AT-04, AT-06 to AT-10, AT-12, AT-13, AT-20 to AT-23 and AT-34 pass on staging.
 - [ ] Q-01, Q-02, Q-03 (second person verified), Q-05, Q-10 measured and committed.
 - [ ] Pilot: at least 4 weeks of use; KPI-01 (verified savings) and KPI-02 (owner time) reported from real cases.
 - [ ] Cost per completed purchase and per costed quote known (KPI-08).
@@ -125,21 +129,22 @@
 | **W1.3 Optimality and bidding** | RULE-O1 to RULE-O5 with buyer weights; bidding rounds with rank-band feedback; relationship mode; bid page | M-06, M-07 | AT-05, AT-29; fee-free ranking architecture test |
 | **W1.4 Seller agent** | Rate cards; limits; auto-bid; deals; order management | M-19, M-09 | AT-26 |
 | **W1.5 Orders and fulfilment** | Order states; delivery, pickup and own-vehicle; loading slots; proof of delivery; seller invoices | M-20 | Order state table tests |
-| **W1.6 Escrow** | Partner chosen (OQ-03); `ports/escrow.py` + adapter + sandbox fake; instructions, webhooks, reconciliation; fee schedule and deduction; payout accounts with cooling-off | M-23, RULE-E1 to RULE-E6, RULE-FEE1 to RULE-FEE4 | AT-27, AT-32; money crash test: 0 double releases |
-| **W1.7 Verification** | Provider chosen (OQ-06); GST, PAN, Udyam, MCA checks; verification levels; fraud holds; withdrawal tracking | M-22 (verification) | AT-31 (new label); held-account tests |
+| **W1.6 Own ledger and payments** | Own ledger wired into orders (`ports/payments.py`, migration 0003); direct payments with proof upload and seller confirmation (MSG-30, MSG-31); own escrow simulator for staging; release rules, fee schedule and fee invoices; reconciliation job; payout details with step-up and cooling-off. A licensed partner adapter only if REL-01 volume justifies it (OQ-03) | M-23, RULE-E1 to RULE-E6, RULE-FEE1 to RULE-FEE4, RULE-LG1 to RULE-LG6 | AT-27 (simulator), AT-32, AT-35; money crash test: 0 double releases |
+| **W1.7 Own verification** | GSTIN/PAN format and checksum; document upload read by own OCR; cross-matching; operator review queue; manual portal checks within terms (OQ-13); verification levels; fraud holds; withdrawal tracking | M-22 (verification) | AT-31 (new label), AT-36; held-account tests |
 | **W1.8 Disputes** | Dispute cases, evidence, deadlines, desk console, escrow outcomes | M-26 | AT-28 |
-| **W1.9 Logistics quotes** | Logistics partner quotes in delivery totals; fixed booking fee shown | M-24 (quotes) | Delivery totals tests |
+| **W1.9 Own transporter network** | Transporters onboard as units; freight requests through M-18; best freight bid in delivery totals; fixed booking fee shown | M-24, M-18 | AT-37; delivery totals tests |
 | **W1.10 Referral** | Capacity referral with drawing redaction (AI-12) and owner preview | M-15 | AT-11; Q-12 |
 | **W1.11 Web app and accounts** | HTMX web app; phone OTP login; roles, locations; operator and operations consoles | M-27, §5.7 | Android Go page-weight check; CSRF and session tests |
-| **W1.12 Hosting and reliability** | Managed Postgres + PostGIS and app hosting in an Indian region; secrets store; PITR and restore drill; SLO dashboards and alerts; feature flags; kill switches | Arch §11, §12 | NFS-13 SLOs met for 30 days before gate |
+| **W1.12 Hosting and reliability** | Managed Postgres + PostGIS and container hosting in an Indian region (REL-06); self-hosted object storage and observability (OTel, Prometheus, Loki, Grafana); secrets store; PITR and restore drill; SLO dashboards and alerts; feature flags; kill switches | Arch §11, §12 | NFS-13 SLOs met for 30 days before gate |
 | **W1.13 Legal and pricing** | Terms of use, buyer and seller terms, dispute policy, privacy notice reviewed by counsel; CA sets up tax handling; fee schedule published | LEG-02, LEG-04 to LEG-06, LEG-08 | All signed off before the first paid order |
 | **W1.14 Cluster launch** | Association partnership; local operators recruited; 20 owner and 10 supplier interviews; sample catalogue labelled "Sample" | EVD-06, A-19 | KPI-09 cluster density reported |
 | **W1.15 Model routing** | Eval comparison of Haiku, Sonnet and Opus per task; cheapest model meeting each target configured | Arch §7.2 (V-25) | Q-14 below the NFS-16 line |
+| **W1.16 Self-hosted model evaluation** | Spike and eval gate for open-weight LLMs and Indic ASR/TTS (build plan §7): licences, GPU sizing (OQ-10, OQ-11), switch task families that pass | Arch §7.2, §7.3 (REL-02, REL-03) | Go/no-go recorded per task family with numbers |
 
 **Ph1 gate**
-- [ ] 20–30 active units in one cluster; at least 50 completed escrow orders released without manual intervention.
-- [ ] AT-05, AT-11, AT-24 to AT-29 and AT-31 to AT-33 pass on staging and on production with test units.
-- [ ] Zero unreconciled escrow transactions older than 24 hours for 30 days.
+- [ ] 20–30 active units in one cluster; at least 50 completed orders recorded and reconciled in the own ledger (direct payments, or escrow if a REL-01 partner is live) without manual correction.
+- [ ] AT-05, AT-11, AT-24 to AT-29, AT-31 to AT-33 and AT-35 to AT-37 pass on staging and on production with test units.
+- [ ] Zero unreconciled ledger entries older than 24 hours for 30 days.
 - [ ] Legal and tax sign-offs recorded.
 - [ ] KPI-01, KPI-04, KPI-05, KPI-07, KPI-08 and KPI-09 reported.
 

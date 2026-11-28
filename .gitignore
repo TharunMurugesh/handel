@@ -13,3 +13,4 @@ build/
 *.egg-info/
 evals/results/*.tmp
 tests/integration/.crash_report.txt
+var/

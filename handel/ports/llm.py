@@ -17,17 +17,17 @@ class LLMRequest(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    task: str  # e.g. "extract_need", "extract_quote_text", "classify_intent"
-    prompt_version: str  # e.g. "v1"; prompts live in prompts/<task>/<version>.md
+    task: str
+    prompt_version: str
     input_text: str | None = None
-    image_sha256: str | None = None  # images are referenced by hash, bytes passed separately
-    output_schema: str | None = None  # name of the Pydantic schema for extractions
+    image_sha256: str | None = None
+    output_schema: str | None = None
 
 
 class LLMResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    text: str  # raw model output (JSON text for extractions)
+    text: str
     provider: str
     model: str
     input_tokens: int = 0

@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "audit-verify":
         return asyncio.run(_audit_verify())
-    return 2  # pragma: no cover - argparse rejects unknown commands
+    return 2  # pragma: no cover
 
 
 if __name__ == "__main__":

@@ -58,7 +58,7 @@ def test_rate_limiter_per_chat_and_global() -> None:
     assert rl.delay("a", T0) == timedelta(seconds=1)
     assert rl.delay("b", T0) == timedelta(0)
     rl.record("b", T0)
-    assert rl.delay("c", T0) == timedelta(seconds=1)  # global window full
+    assert rl.delay("c", T0) == timedelta(seconds=1)
     assert rl.delay("c", T0 + timedelta(seconds=1)) == timedelta(0)
     with pytest.raises(ValueError):
         RateLimiter(global_per_second=0)

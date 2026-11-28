@@ -46,7 +46,7 @@ async def effect(conn: AsyncConnection, job: jobs.Job) -> None:
     await conn.execute(
         text("INSERT INTO public.crash_effect (job_id, n) VALUES (:j, :n)"), {"j": job.id, "n": n}
     )
-    await asyncio.sleep(random.uniform(0.01, 0.05))  # widen the window a kill can land in
+    await asyncio.sleep(random.uniform(0.01, 0.05))
     from handel.adapters.clock import SystemClock
 
     await outbox.put(

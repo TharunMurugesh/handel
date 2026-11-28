@@ -127,11 +127,8 @@ def test_at04_ex_yard_advance_vs_delivered_credit() -> None:
         freight_estimate=FreightEstimate(per_kg=Money.rupees("1.60"), source="book"),
     )
     b = landed_cost(delivered_credit, n, u, m, TODAY)
-    # a: 60.50 + 1.60 + 0 + 0 + (62.10 × 0.015 × 7/30 = 0.217 → 0.22) = 62.32
     assert a.effective == Money.rupees("62.32")
-    # b: 63.00 + 0 + 0 + 0 + (63.00 × 0.015 × -1 = -0.945 → -0.95) = 62.05
     assert b.effective == Money.rupees("62.05")
-    # The lower quoted rate is not the lower landed cost.
     assert ex_yard_advance.rate is not None and delivered_credit.rate is not None
     assert ex_yard_advance.rate < delivered_credit.rate and b.effective < a.effective
     for lc in (a, b):
@@ -140,7 +137,6 @@ def test_at04_ex_yard_advance_vs_delivered_credit() -> None:
     assert [s.rule for s in a.trace.steps] == [f"RULE-L{i}" for i in range(1, 7)]
 
 
-# ---- missing fields: never guessed ----
 @pytest.mark.parametrize(
     ("override", "missing"),
     [

@@ -38,7 +38,6 @@ class Money:
         if isinstance(self.paise, bool) or not isinstance(self.paise, int):
             raise TypeError("Money.paise must be an int")
 
-    # ---- construction ----
     @classmethod
     def zero(cls) -> Money:
         return cls(0)
@@ -52,7 +51,6 @@ class Money:
     def from_exact_paise(cls, paise: Decimal) -> Money:
         return cls(round_paise(paise))
 
-    # ---- arithmetic ----
     def __add__(self, other: Money) -> Money:
         if not isinstance(other, Money):
             return NotImplemented
@@ -84,7 +82,6 @@ class Money:
     def total(items: list[Money] | tuple[Money, ...]) -> Money:
         return Money(sum((m.paise for m in items), 0))
 
-    # ---- views ----
     def to_rupees(self) -> Decimal:
         return Decimal(self.paise) / PAISE_PER_RUPEE
 
@@ -106,5 +103,5 @@ def format_inr(money: Money) -> str:
         while len(head) > 2:
             groups.insert(0, head[-2:])
             head = head[:-2]
-        digits = ",".join([head, *groups, tail])  # head is 1–2 digits here, never empty
+        digits = ",".join([head, *groups, tail])
     return f"{sign}₹{digits}.{paise:02d}"

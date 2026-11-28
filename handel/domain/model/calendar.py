@@ -26,7 +26,7 @@ class BusinessHours:
             raise ValueError("business hours must open before they close")
         if not self.weekdays or not self.weekdays <= set(range(7)):
             raise ValueError("weekdays must be a non-empty subset of 0..6")
-        ZoneInfo(self.tz)  # raises if unknown
+        ZoneInfo(self.tz)
 
     @property
     def zone(self) -> ZoneInfo:
@@ -49,7 +49,7 @@ class BusinessHours:
         cursor = start.astimezone(self.zone)
         remaining = duration
         day = cursor.date()
-        for _ in range(3660):  # ten years of days: a hard stop against misconfiguration
+        for _ in range(3660):
             window = self._window(day)
             if window is not None:
                 begin = max(window[0], cursor)

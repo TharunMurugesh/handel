@@ -11,7 +11,7 @@ class Transcript(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     text: str
-    language: str  # BCP-47, e.g. "ta-IN"; "mixed" handled by the provider
+    language: str
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     english_gloss: str | None = None
 

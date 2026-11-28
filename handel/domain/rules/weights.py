@@ -13,7 +13,7 @@ from handel.domain.model.money import Money, round_paise
 from handel.domain.model.quantity import KG_PER, RateUnit, Weight
 
 WEIGHT_RULES_VERSION = "SW-2026.1"
-STEEL_DENSITY_G_PER_CM3 = Decimal("7.85")  # mild steel
+STEEL_DENSITY_G_PER_CM3 = Decimal("7.85")
 _GRAM = Decimal("0.001")
 _MM3_PER_CM3 = Decimal(1000)
 _G_PER_KG = Decimal(1000)

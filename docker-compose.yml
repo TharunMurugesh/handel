@@ -1,13 +1,10 @@
-# Local stack (architecture §11.2): Postgres + MinIO + api + worker.
-# Usage: cp .env.example .env && docker compose up --build
-# Then:  curl localhost:8000/health/ready
 name: handel
 
 x-app: &app
   build: .
   env_file:
     - path: .env
-      required: false  # works on a fresh clone before .env exists
+      required: false
   environment:
     HANDEL_DATABASE_URL: postgresql+asyncpg://handel:handel@postgres:5432/handel
     HANDEL_S3_ENDPOINT_URL: http://minio:9000
@@ -64,7 +61,7 @@ services:
     command: ["python", "-m", "handel.interfaces.worker.main"]
     depends_on:
       api:
-        condition: service_healthy  # api runs the migrations first
+        condition: service_healthy
 
 volumes:
   pgdata:

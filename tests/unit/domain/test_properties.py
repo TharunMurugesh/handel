@@ -44,10 +44,10 @@ from tests.unit.domain.builders import (
 
 HOURS = BusinessHours()
 
-paise = st.integers(min_value=1, max_value=50_000_000)  # up to ₹5 lakh
+paise = st.integers(min_value=1, max_value=50_000_000)
 rates = paise.map(Money)
 qty_kg = st.integers(min_value=1, max_value=100_000).map(lambda n: Weight(Decimal(n)))
-r_monthly = st.integers(min_value=0, max_value=100).map(lambda n: Decimal(n) / 1000)  # 0–10%
+r_monthly = st.integers(min_value=0, max_value=100).map(lambda n: Decimal(n) / 1000)
 payments = st.one_of(
     st.just(None),
     st.just(PaymentTerms(kind=PaymentKind.ON_DELIVERY)),
@@ -172,7 +172,7 @@ def test_ranking_is_total_and_independent_of_input_order(
     a, b = rank(cands, penalise), rank(shuffled, penalise)
     assert a == b
     ids = [e.quote_id for e in a.entries] + [x.quote_id for x in a.excluded]
-    assert sorted(ids) == sorted(q.id for q in qs)  # every quote exactly once
+    assert sorted(ids) == sorted(q.id for q in qs)
     assert [e.position for e in a.entries] == list(range(1, len(a.entries) + 1))
     if penalise:
         lates = [e.position for e in a.entries if "late" in {f.value for f in e.flags}]
@@ -218,5 +218,4 @@ def test_rendered_feedback_never_leaks_and_always_passes_guard(
             if other.id != sid:
                 assert other.name.casefold() not in text.casefold()
         violations = check_feedback(fb, text, ranking, suppliers, qs, policy, ceiling)
-        # Only a coincidental number clash may block a message (failing safe), never a name.
         assert all("quoted rate" in v or "ceiling" in v for v in violations)

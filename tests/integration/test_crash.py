@@ -149,11 +149,9 @@ async def test_sigkill_fifty_times_loses_nothing_and_repeats_no_effect(
     (REPO_ROOT / "tests" / "integration" / ".crash_report.txt").write_text(report + "\n")
     print(report)
 
-    assert kills_mid_work >= KILLS // 2, report  # the kills really landed while work was running
+    assert kills_mid_work >= KILLS // 2, report
     assert statuses == {"done": N_JOBS}, report
-    assert effects[0] == N_JOBS and effects[1] == N_JOBS, report  # exactly once
-    assert outbox_rows[0] == N_JOBS and outbox_rows[1] == N_JOBS, (
-        report
-    )  # one message per job, all sent
-    assert set(per_key) == {f"effect:{n}" for n in range(N_JOBS)}, report  # none lost
+    assert effects[0] == N_JOBS and effects[1] == N_JOBS, report
+    assert outbox_rows[0] == N_JOBS and outbox_rows[1] == N_JOBS, report
+    assert set(per_key) == {f"effect:{n}" for n in range(N_JOBS)}, report
     assert resent <= KILLS, report

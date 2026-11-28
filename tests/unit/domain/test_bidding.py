@@ -61,12 +61,11 @@ def _check(
     return check_feedback(fb, text, ranking or _ranking(), SUPPLIERS, QUOTES, policy, CEILING)  # type: ignore[arg-type]
 
 
-# ---- RULE-B1 ----
 def test_rules_text_by_mode() -> None:
     policy = BiddingPolicy(rounds=2)
     compete_text = rules_text(policy, "Demo Fabricators", SupplierMode.COMPETE)
     assert "up to 2 improvement round(s)" in compete_text
-    assert "not automatically" in compete_text  # RULE-B6
+    assert "not automatically" in compete_text
     assert rules_text(policy, "Demo Fabricators", SupplierMode.RELATIONSHIP) == (
         "Demo Fabricators is comparing quotes."
     )
@@ -80,7 +79,6 @@ def test_policy_round_limits() -> None:
         BiddingPolicy(rounds=-1)
 
 
-# ---- RULE-B5 ----
 def test_relationship_and_leader_sit_out_rounds() -> None:
     assert round_participants(SUPPLIERS, _ranking()) == ("S2",)
 
@@ -120,17 +118,14 @@ def test_round_start_rules() -> None:
     r = _ranking()
     policy = BiddingPolicy(rounds=1)
     assert can_start_round(0, policy, r, target=None)
-    assert not can_start_round(1, policy, r, target=None)  # limit reached
-    assert not can_start_round(0, policy, r, target=Money.rupees("61.50"))  # target met
+    assert not can_start_round(1, policy, r, target=None)
+    assert not can_start_round(0, policy, r, target=Money.rupees("61.50"))
     assert target_met(r, Money.rupees("61.20"))
     assert not target_met(r, None)
     assert not target_met(Ranking((), ()), Money.rupees("99"))
-    assert not can_start_round(
-        0, policy, _ranking(QUOTES[:1]), target=None
-    )  # nobody to compete with
+    assert not can_start_round(0, policy, _ranking(QUOTES[:1]), target=None)
 
 
-# ---- feedback facts ----
 def test_feedback_facts() -> None:
     policy = BiddingPolicy(rounds=1, show_price_to_beat=True)
     fb = feedback_for("S2", _ranking(), 1, OPENS, policy)
@@ -157,7 +152,6 @@ def test_render_feedback() -> None:
     assert leader == "Your offer is currently the lowest. The round closes 02 Dec, 13:00."
 
 
-# ---- AT-05 ----
 def test_at05_only_compete_supplier_gets_feedback_and_nothing_leaks() -> None:
     """One compete and one relationship supplier behind the leader: only the compete one gets
     feedback, and no message reveals another supplier or the ceiling."""
@@ -165,7 +159,7 @@ def test_at05_only_compete_supplier_gets_feedback_and_nothing_leaks() -> None:
     ranking = _ranking()
     deadline = round_deadline(OPENS, HOURS)
     recipients = round_participants(SUPPLIERS, ranking)
-    assert recipients == ("S2",)  # Ravi (relationship) gets nothing
+    assert recipients == ("S2",)
 
     for sid in recipients:
         fb = feedback_for(sid, ranking, 1, deadline, policy)
@@ -174,9 +168,8 @@ def test_at05_only_compete_supplier_gets_feedback_and_nothing_leaks() -> None:
         for other in SUPPLIERS:
             if other.id != sid:
                 assert other.name not in text and other.id not in text
-        assert "64" not in text  # the ceiling
+        assert "64" not in text
 
-    # And the guard refuses to send feedback to the relationship supplier.
     fb_ravi = feedback_for("S3", ranking, 1, deadline, policy)
     assert any(
         "relationship" in v
@@ -184,7 +177,6 @@ def test_at05_only_compete_supplier_gets_feedback_and_nothing_leaks() -> None:
     )
 
 
-# ---- guard: each violation is caught ----
 POLICY = BiddingPolicy(rounds=1, show_price_to_beat=True)
 FB = feedback_for("S2", _ranking(), 1, OPENS, POLICY)
 OK_TEXT = render_feedback(FB, HOURS)
@@ -199,7 +191,7 @@ def test_guard_accepts_the_rendered_template() -> None:
     [
         (OK_TEXT + " Murugan Steels is lower.", "reveals another supplier"),
         (OK_TEXT + " (ref s1)", "reveals another supplier"),
-        ("Another supplier quoted 61.20 per kg.", None),  # equals price to beat: allowed figure
+        ("Another supplier quoted 61.20 per kg.", None),
         ("The best quote is ₹62.80/kg.", "another supplier's quoted rate"),
         ("The best quote is 6280 paise.", "another supplier's quoted rate"),
         ("Please stay under ₹64.00.", "owner's ceiling"),
@@ -251,7 +243,7 @@ def test_guard_checks_per_kg_form_of_per_tonne_quotes() -> None:
         BiddingPolicy(rounds=1),
         None,
     )
-    assert any("quoted rate" in v for v in out)  # 3000 / 46.674 = 64.28
+    assert any("quoted rate" in v for v in out)
     clean = check_feedback(
         fb,
         render_feedback(fb, HOURS),

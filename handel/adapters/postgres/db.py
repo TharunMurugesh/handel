@@ -7,7 +7,6 @@ import asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-# One schema per module (architecture §5).
 SCHEMAS = ("core", "cases", "network", "privacy", "ops")
 
 

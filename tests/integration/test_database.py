@@ -45,7 +45,7 @@ async def test_migrations_upgrade_and_downgrade_cleanly(database_url: str) -> No
     assert await _schemas(database_url) == set(SCHEMAS)
     _alembic(database_url, "downgrade", "base")
     assert await _schemas(database_url) == set()
-    _alembic(database_url, "upgrade", "head")  # leave the database migrated
+    _alembic(database_url, "upgrade", "head")
 
 
 def test_readiness_is_ok_with_real_database(settings: Settings, database_url: str) -> None:

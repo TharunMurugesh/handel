@@ -20,7 +20,7 @@ _FROZEN = ConfigDict(frozen=True, arbitrary_types_allowed=True)
 
 class SupplierMode(StrEnum):
     COMPETE = "compete"
-    RELATIONSHIP = "relationship"  # FR-BUY-14: no rank feedback, no rounds
+    RELATIONSHIP = "relationship"
 
 
 class Role(StrEnum):
@@ -36,8 +36,7 @@ class Unit(BaseModel):
 
     id: str
     name: str
-    itc_eligible: bool  # claims GST input tax credit (RULE-L4)
-    # r in RULE-L5: owner's cost of money per month, e.g. 0.015 for 1.5%/month.
+    itc_eligible: bool
     cost_of_money_monthly: Decimal = Field(ge=0, le=Decimal("0.10"))
     business_hours: BusinessHours = BusinessHours()
     min_margin: Decimal = Field(default=Decimal("0.05"), ge=0)
@@ -50,15 +49,15 @@ class Supplier(BaseModel):
     id: str
     name: str
     mode: SupplierMode = SupplierMode.COMPETE
-    reliability: Decimal | None = Field(default=None, ge=0, le=1)  # from memory; None = unknown
+    reliability: Decimal | None = Field(default=None, ge=0, le=1)
 
 
 class Material(BaseModel):
     model_config = _FROZEN
 
     id: str
-    category: str  # e.g. "MS sheet"
-    standard_gst_pct: Decimal = Field(default=Decimal(18), ge=0, le=100)  # used when GST missing
+    category: str
+    standard_gst_pct: Decimal = Field(default=Decimal(18), ge=0, le=100)
 
 
 class Need(BaseModel):
@@ -71,8 +70,8 @@ class Need(BaseModel):
     quantity: Weight
     needed_by: date
     location: str
-    ceiling_per_kg: Money | None = None  # BD-01: never disclosed to suppliers
-    target_per_kg: Money | None = None  # bidding stops early when met
+    ceiling_per_kg: Money | None = None
+    target_per_kg: Money | None = None
 
 
 class FreightTerms(StrEnum):
@@ -120,7 +119,7 @@ class ChargeBasis(StrEnum):
 class Charge(BaseModel):
     model_config = _FROZEN
 
-    name: str  # loading, unloading, cutting, ...
+    name: str
     amount: Money
     basis: ChargeBasis
 
@@ -150,8 +149,8 @@ class Quote(BaseModel):
 
     rate: Money | None = None
     rate_unit: RateUnit | None = None
-    piece_weight: Weight | None = None  # needed when rate_unit is PER_PIECE
-    quantity: Weight | None = None  # None → the need's quantity, labelled assumed
+    piece_weight: Weight | None = None
+    quantity: Weight | None = None
     gst_pct: Decimal | None = Field(default=None, ge=0, le=100)
     tax_invoice: bool | None = None
     freight_terms: FreightTerms | None = None
@@ -160,9 +159,9 @@ class Quote(BaseModel):
     delivery_date: date | None = None
     valid_until: date | None = None
 
-    deviations: tuple[str, ...] = ()  # spec mismatches flagged by M-04
+    deviations: tuple[str, ...] = ()
     deviations_resolved: bool = False
-    from_history: frozenset[str] = frozenset()  # field names filled from supplier history
+    from_history: frozenset[str] = frozenset()
 
     @model_validator(mode="after")
     def _positive_rate(self) -> Quote:

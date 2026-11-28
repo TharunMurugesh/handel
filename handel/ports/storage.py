@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 class StoredObject(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    key: str  # random UUID; never derived from personal data
+    key: str
     sha256: str
     mime: str
     size: int

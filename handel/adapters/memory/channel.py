@@ -15,7 +15,7 @@ class InMemoryChannel:
     def __init__(self) -> None:
         self.sent: list[OutboundMessage] = []
         self._by_key: dict[str, SendResult] = {}
-        self.fail_next: int = 0  # tests set this to simulate network failures
+        self.fail_next: int = 0
 
     async def send(self, message: OutboundMessage) -> SendResult:
         existing = self._by_key.get(message.idempotency_key)

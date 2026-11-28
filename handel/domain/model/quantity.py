@@ -48,7 +48,7 @@ class RateUnit(StrEnum):
     PER_KG = "per_kg"
     PER_QUINTAL = "per_quintal"
     PER_TONNE = "per_tonne"
-    PER_PIECE = "per_piece"  # sheet, plate, bar, length, ...
+    PER_PIECE = "per_piece"
 
     @property
     def mass_unit(self) -> MassUnit | None:

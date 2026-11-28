@@ -20,7 +20,6 @@ from handel.ports.storage import ObjectNotFoundError
 OWNER = Address(channel=ChannelKind.MEMORY, chat_id="owner-1")
 
 
-# ---- clock ----
 def test_system_clock_is_utc_aware() -> None:
     assert SystemClock().now().tzinfo is UTC
 
@@ -39,7 +38,6 @@ def test_fake_clock_rejects_naive_time() -> None:
         FakeClock(datetime(2026, 12, 1, 9))
 
 
-# ---- channel ----
 async def test_channel_send_is_idempotent() -> None:
     ch = InMemoryChannel()
     msg = OutboundMessage(to=OWNER, text="Shall I ask 4 suppliers?", idempotency_key="case1:msg08")
@@ -73,12 +71,11 @@ def test_button_payload_fits_telegram_callback_limit() -> None:
         Button(label="Approve", payload="x" * 65)
 
 
-# ---- storage ----
 async def test_storage_roundtrip_with_hash_and_random_key() -> None:
     store = InMemoryStorage()
     a = await store.put(b"voice-bytes", "audio/ogg")
     b = await store.put(b"voice-bytes", "audio/ogg")
-    assert a.key != b.key  # keys are random UUIDs, never content- or person-derived
+    assert a.key != b.key
     assert a.sha256 == b.sha256
     assert await store.get(a.key) == b"voice-bytes"
     await store.delete(a.key)
@@ -86,7 +83,6 @@ async def test_storage_roundtrip_with_hash_and_random_key() -> None:
         await store.get(a.key)
 
 
-# ---- llm ----
 class NeedDraft(BaseModel):
     material: str
     quantity_kg: int
@@ -112,7 +108,6 @@ async def test_scripted_llm_fails_loudly_for_unknown_task() -> None:
         await ScriptedLLM().complete(LLMRequest(task="nope", prompt_version="v1"))
 
 
-# ---- speech ----
 async def test_scripted_speech() -> None:
     speech = ScriptedSpeech()
     speech.add(b"ogg", Transcript(text="rendu ton sheet", language="ta-IN", confidence=0.9))

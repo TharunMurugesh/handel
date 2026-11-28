@@ -18,24 +18,23 @@ from handel.domain.model.money import Money
 from handel.domain.rules.landed_cost import LandedCost
 from handel.domain.rules.ranking import Ranking
 
-MAX_ROUNDS = 2  # RULE-B5
-MIN_ROUND = timedelta(hours=2)  # RULE-B5, business hours [A-9]
+MAX_ROUNDS = 2
+MIN_ROUND = timedelta(hours=2)
 
-# RULE-B1: stated in every compete-mode request for quotes, before any bid.
 RULES_SHORT_TEXT = (
     "Bidding rules: up to {rounds} improvement round(s) after the first quotes. "
     "Each round is open at least 2 business hours. You may only lower your own offer. "
     "We never share your name or prices with other suppliers. "
     "The final choice is made by {unit}, not automatically."
 )
-RELATIONSHIP_TEXT = "{unit} is comparing quotes."  # M-06: honest note for relationship suppliers
+RELATIONSHIP_TEXT = "{unit} is comparing quotes."
 
 
 @dataclass(frozen=True, slots=True)
 class BiddingPolicy:
     """Owner's settings for one purchase."""
 
-    rounds: int = 1  # improvement rounds, 0..2 (default 1)
+    rounds: int = 1
     show_price_to_beat: bool = False
 
     def __post_init__(self) -> None:
@@ -109,7 +108,7 @@ class RankFeedback:
     round_no: int
     is_lowest: bool
     round_deadline: datetime
-    price_to_beat: Money | None  # current best *effective landed* figure, never a raw quote
+    price_to_beat: Money | None
 
 
 def feedback_for(

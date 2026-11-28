@@ -59,26 +59,26 @@ class Action(StrEnum):
     """The tool registry for purchase cases. No action pays anyone (BD-02)."""
 
     ASK_CLARIFICATION = "ask_clarification"
-    CONFIRM_NEED = "confirm_need"  # MSG-08
+    CONFIRM_NEED = "confirm_need"
     SELECT_SUPPLIERS = "select_suppliers"
-    INVITE_SUPPLIER = "invite_supplier"  # MSG-00 draft for the owner
-    SEND_RFQ = "send_rfq"  # MSG-02
-    SEND_RELAY_DRAFT = "send_relay_draft"  # MSG-02R
-    SEND_REMINDER = "send_reminder"  # MSG-03
+    INVITE_SUPPLIER = "invite_supplier"
+    SEND_RFQ = "send_rfq"
+    SEND_RELAY_DRAFT = "send_relay_draft"
+    SEND_REMINDER = "send_reminder"
     RECORD_QUOTE = "record_quote"
-    ASK_QUOTE_CLARIFICATION = "ask_quote_clarification"  # MSG-04
+    ASK_QUOTE_CLARIFICATION = "ask_quote_clarification"
     MARK_NO_RESPONSE = "mark_no_response"
     SUGGEST_MORE_SUPPLIERS = "suggest_more_suppliers"
     EXTEND_DEADLINE = "extend_deadline"
     RUN_ROUND = "run_round"
-    SEND_RANK_FEEDBACK = "send_rank_feedback"  # MSG-05
+    SEND_RANK_FEEDBACK = "send_rank_feedback"
     SHORTLIST = "shortlist"
-    REQUEST_APPROVAL = "request_approval"  # MSG-09
+    REQUEST_APPROVAL = "request_approval"
     REMIND_OWNER = "remind_owner"
     REQUEST_VALIDITY_EXTENSION = "request_validity_extension"
     RERANK = "rerank"
-    SEND_AWARD = "send_award"  # MSG-06, needs a recorded owner approval
-    SEND_REGRET = "send_regret"  # MSG-07
+    SEND_AWARD = "send_award"
+    SEND_REGRET = "send_regret"
     RECORD_DELIVERY = "record_delivery"
     RECORD_OUTCOME = "record_outcome"
 
@@ -97,8 +97,8 @@ class CaseFacts:
 
 
 Guard = Callable[[CaseFacts], bool]
-MIN_VALID_QUOTES = 2  # spec §7.1 / M-12
-MAX_EXTENSIONS = 1  # M-12: "extend once"
+MIN_VALID_QUOTES = 2
+MAX_EXTENSIONS = 1
 
 
 def _always(_: CaseFacts) -> bool:
@@ -154,7 +154,6 @@ TRANSITIONS: dict[tuple[State, Event], tuple[State, Guard]] = {
     (S.AWARDED, E.DELIVERY_CONFIRMED): (S.DELIVERED, _always),
     (S.DELIVERED, E.OUTCOME_RECORDED): (S.CLOSED, _always),
 }
-# "Stop the sheet order": the owner may cancel any time before the award is confirmed.
 CANCELLABLE = (
     S.DRAFT,
     S.CLARIFYING,

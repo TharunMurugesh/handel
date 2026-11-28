@@ -48,7 +48,6 @@ def test_happy_path_to_closed() -> None:
         assert state is end
 
 
-# (state, event, facts that pass, facts that fail)
 GUARDED = [
     (
         S.DRAFT,

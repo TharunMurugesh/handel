@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True, slots=True)
 class TraceStep:
-    rule: str  # e.g. "RULE-L5"
-    what: str  # e.g. "cost of money"
-    formula: str  # e.g. "(base + freight + charges) × r × d_pay/30"
-    inputs: tuple[tuple[str, str], ...]  # ordered (name, rendered value)
+    rule: str
+    what: str
+    formula: str
+    inputs: tuple[tuple[str, str], ...]
     result: str
 
 

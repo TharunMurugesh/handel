@@ -36,7 +36,7 @@ from handel.domain.model.quantity import Weight
 from handel.domain.model.trace import Trace, TraceStep
 from handel.domain.rules.weights import WEIGHT_RULES_VERSION, rate_per_kg
 
-DAYS_PER_MONTH = Decimal(30)  # RULE-L5
+DAYS_PER_MONTH = Decimal(30)
 
 
 class Label(StrEnum):
@@ -52,9 +52,9 @@ class Label(StrEnum):
 class Flag(StrEnum):
     """Warnings on the quote as a whole."""
 
-    LATE = "late"  # delivers after the need date (RULE-L6)
-    STALE = "stale"  # validity has passed; refresh before award (RULE-L6, FR-BUY-07)
-    ITC_NOT_ELIGIBLE = "not eligible for input tax credit"  # no tax invoice (RULE-L4)
+    LATE = "late"
+    STALE = "stale"
+    ITC_NOT_ELIGIBLE = "not eligible for input tax credit"
     DELIVERY_UNKNOWN = "delivery date missing"
     VALIDITY_UNKNOWN = "validity missing"
     DEVIATION = "does not match the specification"
@@ -152,20 +152,16 @@ def landed_cost(
         missing.append("freight")
     if missing:
         raise QuoteNotCostableError(quote.id, tuple(missing))
-    assert (
-        quote.rate is not None and quote.rate_unit is not None
-    )  # narrowed above, for the type checker
+    assert quote.rate is not None and quote.rate_unit is not None
 
     steps: list[TraceStep] = []
 
-    # Quantity used for lump sums.
     if quote.quantity is not None:
         qty, qty_label = quote.quantity, _provenance(quote, "quantity")
     else:
         qty, qty_label = need.quantity, Label.ASSUMED
     qty_kg = qty.kg
 
-    # RULE-L1: base
     base = rate_per_kg(quote.rate, quote.rate_unit, quote.piece_weight)
     base_inputs: list[tuple[str, str]] = [("rate", f"{quote.rate} {quote.rate_unit.value}")]
     if quote.piece_weight is not None and quote.rate_unit.mass_unit is None:
@@ -177,7 +173,6 @@ def landed_cost(
     )
     base_c = Component(base, frozenset({_provenance(quote, "rate")}))
 
-    # RULE-L2: freight
     if quote.freight_terms is FreightTerms.DELIVERED:
         freight_c = Component(
             Money.zero(), frozenset({_provenance(quote, "freight_terms")}), "delivered"
@@ -202,7 +197,7 @@ def landed_cost(
             )
         )
     else:
-        assert freight_estimate is not None  # checked above
+        assert freight_estimate is not None
         freight_c = Component(
             freight_estimate.per_kg,
             frozenset({Label.ESTIMATED}),
@@ -218,7 +213,6 @@ def landed_cost(
             )
         )
 
-    # RULE-L3: charges, rounded once
     exact_charges = Decimal(0)
     for charge in quote.charges:
         exact_charges += (
@@ -244,7 +238,6 @@ def landed_cost(
         )
     )
 
-    # RULE-L4: tax
     flags: set[Flag] = set()
     invoice = quote.tax_invoice is True
     if not invoice:
@@ -272,7 +265,6 @@ def landed_cost(
             )
         )
 
-    # RULE-L5: cost of money
     if quote.payment is not None:
         payment, pay_label = quote.payment, _provenance(quote, "payment")
     else:
@@ -295,7 +287,6 @@ def landed_cost(
         )
     )
 
-    # RULE-L6: flags
     if quote.delivery_date is None:
         flags.add(Flag.DELIVERY_UNKNOWN)
     elif quote.delivery_date > need.needed_by:

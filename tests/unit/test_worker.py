@@ -27,5 +27,5 @@ async def test_worker_stops_promptly_when_signalled(settings: Settings) -> None:
     task = asyncio.create_task(run(slow, stop))
     await asyncio.sleep(0.2)
     stop.set()
-    beats = await asyncio.wait_for(task, timeout=5)  # far less than the 60 s interval
+    beats = await asyncio.wait_for(task, timeout=5)
     assert beats >= 1

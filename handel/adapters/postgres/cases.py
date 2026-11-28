@@ -47,7 +47,7 @@ class CaseStep:
     plan: list[Any] | None = None
     messages: tuple[outbox.OutboxMessage, ...] = ()
     timers: tuple[timers.Timer, ...] = ()
-    cancel_timers: tuple[str, ...] = ()  # timer kinds to cancel for this case
+    cancel_timers: tuple[str, ...] = ()
     audit: audit.AuditEntry | None = None
 
 

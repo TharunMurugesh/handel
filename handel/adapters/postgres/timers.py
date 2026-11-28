@@ -22,7 +22,7 @@ TIMER_JOB = "case.timer"
 class Timer:
     unit_id: str
     case_id: str
-    kind: str  # e.g. "T1_REMINDER_DUE", "DEADLINE_REACHED"
+    kind: str
     due_at: datetime
 
 

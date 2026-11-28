@@ -25,7 +25,6 @@ depends_on: str | Sequence[str] | None = None
 
 APP_ROLE = "handel_app"
 
-# Tables isolated per unit with row-level security.
 RLS_TABLES = (
     "core.person",
     "core.supplier",

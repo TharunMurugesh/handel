@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from handel.adapters.postgres.util import backoff, utc
 from handel.ports.channel import Address, Button, ChannelKind, ContentKind, OutboundMessage
 
-# Sent without prior consent: the invite the owner forwards, and the notice itself (spec §10).
 CONSENT_EXEMPT = frozenset({"MSG-00", "MSG-01"})
 
 
@@ -32,12 +31,12 @@ CONSENT_EXEMPT = frozenset({"MSG-00", "MSG-01"})
 class OutboxMessage:
     unit_id: str
     idempotency_key: str
-    message_id: str  # spec §10 catalogue id, e.g. "MSG-02"
-    purpose: str  # consent purpose, e.g. "procurement"
-    party_type: str  # person / supplier / transporter / buyer
+    message_id: str
+    purpose: str
+    party_type: str
     party_id: str
     to: Address
-    body: dict[str, Any]  # kind, text, media_key, buttons
+    body: dict[str, Any]
     case_id: str | None = None
 
     @classmethod

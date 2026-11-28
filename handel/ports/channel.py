@@ -11,14 +11,14 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-MAX_BUTTONS = 4  # spec §5.2: decisions use at most 4 buttons (NF-04)
+MAX_BUTTONS = 4
 
 
 class ChannelKind(StrEnum):
     TELEGRAM = "telegram"
     RELAY = "relay"
     WHATSAPP = "whatsapp"
-    MEMORY = "memory"  # in-memory fake used by tests
+    MEMORY = "memory"
 
 
 class ContentKind(StrEnum):
@@ -26,7 +26,7 @@ class ContentKind(StrEnum):
     VOICE = "voice"
     IMAGE = "image"
     DOCUMENT = "document"
-    BUTTON = "button"  # a button press (callback) on an inbound message
+    BUTTON = "button"
 
 
 class Address(BaseModel):
@@ -42,7 +42,7 @@ class Button(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     label: str = Field(min_length=1, max_length=40)
-    payload: str = Field(min_length=1, max_length=64)  # Telegram callback_data limit
+    payload: str = Field(min_length=1, max_length=64)
 
 
 class OutboundMessage(BaseModel):
@@ -51,7 +51,7 @@ class OutboundMessage(BaseModel):
     to: Address
     kind: ContentKind = ContentKind.TEXT
     text: str | None = None
-    media_key: str | None = None  # object-storage key for voice/image/document
+    media_key: str | None = None
     buttons: tuple[Button, ...] = Field(default=(), max_length=MAX_BUTTONS)
     idempotency_key: str = Field(min_length=1)
 
@@ -60,14 +60,14 @@ class InboundMessage(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     channel: ChannelKind
-    update_id: str  # de-duplication key per channel (architecture §4.1)
+    update_id: str
     sender: Address
     kind: ContentKind
     received_at: datetime
     text: str | None = None
     media_key: str | None = None
     button_payload: str | None = None
-    forwarded_from: str | None = None  # relay mode: original sender as shown by the app
+    forwarded_from: str | None = None
 
 
 class SendResult(BaseModel):
@@ -75,7 +75,7 @@ class SendResult(BaseModel):
 
     idempotency_key: str
     provider_message_id: str
-    duplicate: bool = False  # True when this key was already sent; nothing went out again
+    duplicate: bool = False
 
 
 class Channel(Protocol):

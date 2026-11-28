@@ -21,12 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from handel.adapters.postgres.util import canonical_json, utc
 
 GENESIS = "0" * 64
-_CHAIN_LOCK = 4_242_001  # pg_advisory_xact_lock key for the audit chain
+_CHAIN_LOCK = 4_242_001
 
 
 @dataclass(frozen=True, slots=True)
 class AuditEntry:
-    actor_type: str  # person / agent / system
+    actor_type: str
     actor_id: str
     action: str
     unit_id: str | None = None

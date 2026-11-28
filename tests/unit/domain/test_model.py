@@ -32,11 +32,10 @@ from tests.unit.domain.builders import quote
 IST = ZoneInfo("Asia/Kolkata")
 
 
-# ---- Money ----
 def test_rupees_parsing_and_rounding() -> None:
     assert Money.rupees("62.45").paise == 6245
     assert Money.rupees(62).paise == 6200
-    assert Money.rupees("0.005").paise == 1  # half away from zero
+    assert Money.rupees("0.005").paise == 1
     assert Money.rupees("-0.005").paise == -1
     assert Money.from_exact_paise(Decimal("92.25")).paise == 92
 
@@ -65,8 +64,8 @@ def test_money_arithmetic() -> None:
     assert a + b == Money.rupees("11.05")
     assert a - b == Money.rupees("9.15")
     assert -a == Money.rupees("-10.10")
-    assert a.scale(Decimal("0.18")) == Money.rupees("1.82")  # 181.8 paise → 182
-    assert a.divide(3) == Money(337)  # 336.67 → 337
+    assert a.scale(Decimal("0.18")) == Money.rupees("1.82")
+    assert a.divide(3) == Money(337)
     assert Money.total([a, b, b]) == Money.rupees("12.00")
     assert Money.total([]) == Money.zero()
     assert a.to_rupees() == Decimal("10.10")
@@ -99,7 +98,6 @@ def test_indian_number_format(paise: int, text: str) -> None:
     assert str(Money(paise)) == text
 
 
-# ---- Weight and conversions ----
 def test_weight_units() -> None:
     assert Weight.of("2", MassUnit.TONNE).kg == Decimal(2000)
     assert Weight.of(3, MassUnit.QUINTAL).kg == Decimal(300)
@@ -124,9 +122,7 @@ def test_sheet_weight_8x4_2mm() -> None:
 
 
 def test_round_bar_and_flat_weights() -> None:
-    # 16 mm bar, 1 m: π/4 × 16² × 1000 mm³ × 7.85 g/cm³ = 1.578 kg (tables: 1.58 kg/m)
     assert round_bar_weight(Decimal(16), Decimal(1000)).kg == Decimal("1.578")
-    # 50 × 6 flat, 1 m: 50 × 6 × 1000 × 7.85 / 10^6 = 2.355 kg
     assert flat_weight(Decimal(50), Decimal(6), Decimal(1000)).kg == Decimal("2.355")
 
 
@@ -149,7 +145,6 @@ def test_rate_per_kg() -> None:
         rate_per_kg(Money.zero(), RateUnit.PER_KG)
 
 
-# ---- entities ----
 def test_payment_terms_d_pay() -> None:
     assert PaymentTerms(kind=PaymentKind.ADVANCE, days=15).d_pay == 15
     assert PaymentTerms(kind=PaymentKind.CREDIT, days=30).d_pay == -30
@@ -171,8 +166,7 @@ def test_entities_reject_negative_or_zero_money() -> None:
         quote(rate=Money.zero())
 
 
-# ---- business hours ----
-HOURS = BusinessHours()  # Mon–Sat 09:30–18:30 IST
+HOURS = BusinessHours()
 
 
 def _ist(*args: int) -> datetime:
@@ -184,17 +178,15 @@ def test_business_hours_same_day() -> None:
 
 
 def test_business_hours_roll_over_evening_and_sunday() -> None:
-    # Sat 5 Dec 17:30 + 2h → 1h left Saturday, Sunday closed, Monday 7 Dec 10:30
     assert HOURS.add(_ist(2026, 12, 5, 17, 30), timedelta(hours=2)) == _ist(2026, 12, 7, 10, 30)
 
 
 def test_business_hours_start_after_closing_moves_to_next_day() -> None:
-    # Tue 1 Dec 19:00, after closing → Wed 2 Dec 09:30 + 2h
     assert HOURS.add(_ist(2026, 12, 1, 19, 0), timedelta(hours=2)) == _ist(2026, 12, 2, 11, 30)
 
 
 def test_business_hours_before_opening_and_utc_input() -> None:
-    start = datetime(2026, 12, 1, 1, 0, tzinfo=UTC)  # 06:30 IST, before opening
+    start = datetime(2026, 12, 1, 1, 0, tzinfo=UTC)
     assert HOURS.add(start, timedelta(hours=2)) == _ist(2026, 12, 1, 11, 30)
 
 

@@ -29,7 +29,7 @@ def _numbers(text: str) -> set[Decimal]:
     for token in _NUMBER.findall(text):
         try:
             found.add(Decimal(token.replace(",", "")))
-        except InvalidOperation:  # pragma: no cover - the regex only matches digits
+        except InvalidOperation:  # pragma: no cover
             continue
     return found
 
@@ -53,7 +53,6 @@ def check_feedback(
     by_id = {s.id: s for s in suppliers}
     recipient = by_id.get(feedback.supplier_id)
 
-    # RULE-B5: who and when
     if recipient is None:
         violations.append("recipient is not a supplier on this case")
     elif recipient.mode is not SupplierMode.COMPETE:
@@ -61,7 +60,6 @@ def check_feedback(
     if not 1 <= feedback.round_no <= policy.rounds:
         violations.append("round outside the owner's limit (RULE-B5)")
 
-    # RULE-B2: truthfulness
     position = ranking.position_of(feedback.supplier_id)
     best = ranking.best
     if position is None or best is None:
@@ -77,7 +75,6 @@ def check_feedback(
                     "price to beat is not the true current best landed figure (RULE-B2)"
                 )
 
-    # RULE-B3 / BD-01: text must not leak
     lowered = text.casefold()
     for s in by_id.values():
         if s.id == feedback.supplier_id:

@@ -24,7 +24,7 @@ jobs:
           --health-timeout 3s --health-retries 20
     env:
       HANDEL_ENV: test
-      HANDEL_MODEL_MODE: replay  # CI never calls live model or speech APIs
+      HANDEL_MODEL_MODE: replay
       HANDEL_TEST_DATABASE_URL: postgresql+asyncpg://handel:handel@localhost:5432/handel
     steps:
       - uses: actions/checkout@v4

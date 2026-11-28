@@ -22,5 +22,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Every migration must be reversible (architecture §11.2).
     ${downgrades if downgrades else "pass"}

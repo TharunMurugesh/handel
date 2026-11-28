@@ -65,7 +65,6 @@ async def _status(engine: AsyncEngine, table: str, key_col: str, key: object) ->
         )
 
 
-# ---------- inbound ----------
 async def test_duplicate_webhook_update_is_recorded_once(engine: AsyncEngine) -> None:
     update = InboundMessage(
         channel=ChannelKind.TELEGRAM,
@@ -89,7 +88,6 @@ async def test_duplicate_webhook_update_is_recorded_once(engine: AsyncEngine) ->
         ).scalar_one() == 1
 
 
-# ---------- jobs ----------
 async def test_job_runs_once_and_effect_commits_with_done(engine: AsyncEngine) -> None:
     clock = FakeClock(T0)
     calls: list[int] = []
@@ -128,12 +126,11 @@ async def test_failing_job_retries_with_backoff_then_gives_up(engine: AsyncEngin
         await jobs.enqueue(conn, "demo", {}, T0, idempotency_key="k", max_attempts=2)
     runner = JobRunner(engine, clock, {"demo": boom}, LEASE)
     assert await runner.run_once() == 1
-    assert await runner.run_once() == 0  # backing off (2 s)
+    assert await runner.run_once() == 0
     clock.advance(timedelta(seconds=2))
     assert await runner.run_once() == 1
     assert await _status(engine, "ops.job", "idempotency_key", "k") == "failed"
     async with engine.connect() as conn:
-        # the handler's writes rolled back both times
         assert (await conn.execute(text("SELECT count(*) FROM ops.model_call"))).scalar_one() == 0
         err = (await conn.execute(text("SELECT last_error FROM ops.job"))).scalar_one()
     assert "provider down" in err
@@ -161,7 +158,6 @@ async def test_expired_lease_is_reclaimed_and_old_worker_cannot_complete(
         await jobs.complete(conn, fresh, T0 + timedelta(seconds=12))
 
 
-# ---------- timers ----------
 async def test_due_timer_fires_once_even_with_two_schedulers(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         for i in range(20):
@@ -175,7 +171,7 @@ async def test_due_timer_fires_once_even_with_two_schedulers(engine: AsyncEngine
     other = create_async_engine(engine.url)
     try:
         a, b = Scheduler(engine, clock, batch=3), Scheduler(other, clock, batch=3)
-        assert await a.run_once() == 0  # nothing due yet
+        assert await a.run_once() == 0
         clock.advance(timedelta(hours=4))
         fired = 0
         for _ in range(20):
@@ -201,7 +197,6 @@ async def test_cancelled_timer_never_fires(engine: AsyncEngine) -> None:
     assert await Scheduler(engine, FakeClock(T0 + timedelta(days=1))).run_once() == 0
 
 
-# ---------- audit ----------
 async def test_audit_chain_verifies_and_detects_tampering(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         for i in range(5):
@@ -212,14 +207,12 @@ async def test_audit_chain_verifies_and_detects_tampering(engine: AsyncEngine) -
             )
     async with engine.connect() as conn:
         assert (await audit.verify(conn)).ok
-    # The table refuses edits outright ...
     with pytest.raises(DBAPIError, match="append-only"):
         async with engine.begin() as conn:
             await conn.execute(text("UPDATE ops.audit_event SET action = 'x' WHERE id = 3"))
     with pytest.raises(DBAPIError, match="append-only"):
         async with engine.begin() as conn:
             await conn.execute(text("DELETE FROM ops.audit_event WHERE id = 3"))
-    # ... and someone with owner rights who disables the trigger is still caught.
     async with engine.begin() as conn:
         await conn.execute(
             text("ALTER TABLE ops.audit_event DISABLE TRIGGER audit_event_append_only")
@@ -292,7 +285,6 @@ async def test_audit_verify_command(engine: AsyncEngine) -> None:
     assert bad.returncode == 1 and "BROKEN at event 1" in bad.stderr
 
 
-# ---------- row-level security ----------
 async def test_unit_cannot_read_or_write_another_units_rows(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         await add_unit(conn, "UA")
@@ -309,7 +301,6 @@ async def test_unit_cannot_read_or_write_another_units_rows(engine: AsyncEngine)
     with pytest.raises(ProgrammingError, match="row-level security"):
         async with unit_scope(engine, "UA") as conn:
             await phones.add_supplier(conn, "UB", Supplier(id="SX", name="Sneaky"), None, KEYS)
-    # Without a unit set, the app role sees nothing at all.
     async with engine.begin() as conn:
         await conn.execute(text("SET LOCAL ROLE handel_app"))
         assert (await conn.execute(text("SELECT count(*) FROM core.supplier"))).scalar_one() == 0
@@ -318,7 +309,6 @@ async def test_unit_cannot_read_or_write_another_units_rows(engine: AsyncEngine)
             pass
 
 
-# ---------- consent-gated dispatcher ----------
 async def _grant(engine: AsyncEngine, party: str = "S1", purpose: str = "procurement") -> None:
     async with engine.begin() as conn:
         await consent.grant(
@@ -358,7 +348,7 @@ async def test_dispatcher_sends_with_consent_and_notice_is_exempt(engine: AsyncE
         await outbox.put(
             conn, _msg("notice-s2", chat="chat-s2", message_id="MSG-01", party="S2"), T0
         )
-        assert not await outbox.put(conn, _msg("rfq-1"), T0)  # same key: not queued twice
+        assert not await outbox.put(conn, _msg("rfq-1"), T0)
     channel = InMemoryChannel()
     await Dispatcher(engine, FakeClock(T0), {ChannelKind.MEMORY: channel}, LEASE).run_once()
     assert sorted(m.idempotency_key for m in channel.sent) == ["notice-s2", "rfq-1"]
@@ -391,7 +381,7 @@ async def test_failed_send_retries_with_backoff(engine: AsyncEngine) -> None:
     d = Dispatcher(engine, clock, {ChannelKind.MEMORY: channel}, LEASE)
     await d.run_once()
     assert await _status(engine, "ops.outbox", "idempotency_key", "rfq-3") == "queued"
-    assert await d.run_once() == 0  # waiting out the backoff
+    assert await d.run_once() == 0
     clock.advance(timedelta(seconds=2))
     await d.run_once()
     assert await _status(engine, "ops.outbox", "idempotency_key", "rfq-3") == "sent"
@@ -422,7 +412,6 @@ async def test_dispatcher_waits_for_per_chat_rate_limit(engine: AsyncEngine) -> 
     assert len(channel.sent) == 3 and slept == [1.0, 1.0]
 
 
-# ---------- one transaction per case step ----------
 async def _new_case(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         await add_unit(conn, "U1")
@@ -498,7 +487,6 @@ async def test_case_step_cancels_timers(engine: AsyncEngine) -> None:
     assert await Scheduler(engine, FakeClock(T0 + timedelta(days=1))).run_once() == 0
 
 
-# ---------- phone numbers ----------
 async def test_phone_numbers_are_encrypted_and_found_by_hash(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         await add_unit(conn, "U1")
@@ -531,5 +519,5 @@ async def test_dispatcher_that_lost_its_claim_does_not_send(engine: AsyncEngine)
     async with engine.begin() as conn:
         assert not await outbox.touch(conn, slow, T0 + timedelta(seconds=7), LEASE)
         assert await outbox.touch(conn, fast, T0 + timedelta(seconds=7), LEASE)
-        await outbox.mark_sent(conn, slow, "ignored", T0 + timedelta(seconds=7))  # no effect
+        await outbox.mark_sent(conn, slow, "ignored", T0 + timedelta(seconds=7))
     assert await _status(engine, "ops.outbox", "idempotency_key", "rfq-slow") == "sending"

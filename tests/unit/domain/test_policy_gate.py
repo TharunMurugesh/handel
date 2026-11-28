@@ -77,7 +77,7 @@ def test_award_without_approval_is_refused() -> None:
         {"approver_role": Role.DELEGATE},
         {"terms_digest": "different-terms"},
         {"expires_at": NOW - timedelta(seconds=1)},
-        {"granted_at": NOW + timedelta(minutes=1)},  # not yet granted
+        {"granted_at": NOW + timedelta(minutes=1)},
     ],
     ids=[
         "used",
@@ -144,7 +144,7 @@ def test_digest_changes_when_any_term_changes() -> None:
         other_delivery, landed_cost(other_delivery, need(), unit(), material(), TODAY)
     )
     assert len({DIGEST, d1, d2}) == 3
-    assert award_terms_digest(Q, LC) == DIGEST  # stable
+    assert award_terms_digest(Q, LC) == DIGEST
 
 
 def test_digest_handles_missing_fields() -> None:

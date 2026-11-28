@@ -22,7 +22,7 @@ from handel.domain.model.entities import Quote, Supplier
 from handel.domain.model.money import Money
 from handel.domain.rules.landed_cost import Flag, LandedCost
 
-TIE_BAND = Decimal("0.005")  # 0.5%
+TIE_BAND = Decimal("0.005")
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,11 +93,9 @@ def _within_band(anchor: Money, other: Money) -> bool:
 
 def _tiebreak_key(c: Candidate) -> tuple[date, Decimal, int, int, str]:
     return (
-        c.delivery_date or date.max,  # earlier delivery first; unknown last
-        -(
-            c.reliability if c.reliability is not None else Decimal(-1)
-        ),  # higher first; unknown last
-        -c.credit_days,  # longer credit first
+        c.delivery_date or date.max,
+        -(c.reliability if c.reliability is not None else Decimal(-1)),
+        -c.credit_days,
         c.landed.effective.paise,
         c.quote_id,
     )

@@ -28,7 +28,7 @@ async def test_llm_record_then_replay_without_calling_provider(tmp_path: Path) -
 
     replayed = await FixtureLLM(store, ModelMode.REPLAY).complete(REQ)
     assert replayed == recorded
-    assert len(live.calls) == 1  # replay never reaches the provider
+    assert len(live.calls) == 1
 
 
 async def test_llm_replay_missing_fixture_fails_loudly(tmp_path: Path) -> None:

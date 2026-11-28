@@ -53,7 +53,7 @@ class Approval(BaseModel):
     approver_role: Role
     granted_at: datetime
     expires_at: datetime
-    terms_digest: str | None = None  # for awards: the exact terms approved
+    terms_digest: str | None = None
     used: bool = False
 
 
@@ -98,7 +98,7 @@ class Proposal:
 class Decision:
     allowed: bool
     violations: tuple[str, ...]
-    consume: tuple[str, ...] = ()  # approval ids to mark used if the action goes ahead
+    consume: tuple[str, ...] = ()
 
 
 def _find(

@@ -1,307 +1,459 @@
-# Handel — Requirements Document
+# Handel Network — Requirements
 
 | | |
 |---|---|
-| **Project** | Handel |
-| **Hackathon** | Tech4Bharat 2026 (JanAI Mass Entrepreneurship Challenge, GAVS 2026) |
-| **Problem statement** | 4.1 — Small factories overpay for raw material and quote orders at a loss |
-| **Theme / tag** | Theme 4: Manufacturing & Industry · **Agentic AI** |
-| **Version** | 0.1.3 |
-| **Date** | 2026-11-19 |
-| **Related** | `00-field-research-plan.md` · `02-specification.md` · `03-architecture.md` (next) |
+| **Product** | Handel Network (see [`00-overview.md`](00-overview.md)) |
+| **Version** | 1.0 |
+| **Date** | 2026-11-28 |
+| **Replaces** | v0.1.3 (Tech4Bharat 2026 hackathon requirements) |
+| **Related** | [`02-specification.md`](02-specification.md) v1.0 · [`03-architecture.md`](03-architecture.md) v1.0 · [`04-implementation-plan.md`](04-implementation-plan.md) v1.0 · [`00-evidence.md`](00-evidence.md) · [`review-fixes.md`](review-fixes.md) |
 
 ### Change log
 
 | Version | Changes |
 |---|---|
-| 0.1 | First draft from official sources |
-| 0.1.1 | Competitive bidding (FR-BUY-08), supplier deals (FR-BUY-11), price benchmarks (FR-BUY-12) |
-| 0.1.2 | After review: buyer reach raised to Must, with capacity referral (FR-MKT-01, FR-MKT-03); transporter quotes (FR-BUY-13); relationship mode (FR-BUY-14); cost-rate builder (FR-QUO-08); DPDP Act compliance (DT-05); channel independence (NF-10); section order fixed |
-| 0.1.3 | No field visits possible: FD-01 to FD-04 declared not met; desk research (FD-07) and honest test data (FD-08) added. See `00-desk-research.md`. |
+| 0.1 – 0.1.3 | Hackathon requirements (problem statement 4.1): buying, quoting, reach, pooling, agentic, boundaries, operating conditions, privacy, field research, evaluation |
+| **1.0** | **Business product.** Hackathon constraints (HC) and evaluation criteria (EV) retired. Field research (FD) replaced by evidence and validation (EVD). Added: business rules and trust charter (BIZ), catalogue (FR-CAT), requests and bids (FR-RFQ), seller agent (FR-SELL), subcontracting gigs (FR-GIG), compliance and competency (FR-TRUST), payments and escrow (FR-PAY), logistics (FR-LOG), finance (FR-FIN), quality and disputes (FR-DSP), accounts (FR-ACC), security (SEC), legal and regulatory (LEG), success metrics (KPI), phases. All design-review fixes V-01 to V-25 folded in. Existing IDs kept unchanged so code and tests still trace. |
 
 ---
 
 ## 1. Purpose and scope
 
-This document lists the requirements Handel must meet. Every requirement comes from an official Tech4Bharat 2026 source, and each one cites that source.
+This document lists what Handel must do. It says **what**, not **how**: behaviour belongs in the specification, technology in the architecture.
 
-It says **what** Handel must do, not **how**. Technology, channels, models and data design belong in the specification and architecture documents.
+**In scope:** a business-to-business network for industrial goods and services, starting with metals, fasteners, industrial consumables and fabrication services in one cluster, and designed so that any goods category can be added by configuration.
 
-Work order:
-1. Meet every **Must** requirement.
-2. Meet every **Should** requirement.
-3. Only then start the add-ons in [section 14](#14-candidate-add-ons-deferred).
+**Out of scope:** sales to individual consumers; Handel holding inventory, lending its own money, or holding customer funds in its own account.
 
-Version 0.2 of this document will follow field research (FD-04, `00-field-research-plan.md`). Some requirements may change when field findings contradict the problem statement.
+**Work order inside each phase:** meet every **Must**, then every **Should**, then consider **Could** items.
 
 ## 2. Sources
 
 | Key | Source | Where |
 |---|---|---|
-| **PS** | Problem statement 4.1 (all nine sections) | Problem statements brochure, p. 10 |
-| **BX-Use** | "How to use these statements" | Brochure, pp. 2–3 |
-| **BX-Build** | "What we expect you to build" | Brochure, p. 3 |
-| **BX-Cond** | "Conditions every solution works within" | Brochure, p. 3 |
-| **BX-Eval** | "Evaluation" | Brochure, p. 3; site FAQ |
-| **WEB-Rules** | Rules and eligibility | thegavshackathon.com/rules |
-| **WEB-Time** | Timeline | thegavshackathon.com/timeline |
-| **WEB-FAQ** | FAQ | thegavshackathon.com/faq |
+| **PS** | Tech4Bharat 2026 problem statement 4.1, used now only as **problem evidence** (sections *Problem, Who, Today, Cost, Others, Hard, Boundaries, Field Q1–Q6, Money*) | Brochure, p. 10 |
+| **EVD** | Evidence register: desk research, public online cases, pilot data | [`00-evidence.md`](00-evidence.md) |
+| **PLAN** | Business plan decisions, 2026-11-28 (products A–J, trust charter, fee model, phases) | [`00-overview.md`](00-overview.md) |
+| **REV** | Design review findings V-01 to V-25 | [`review-fixes.md`](review-fixes.md) |
 | **LAW-DPDP** | Digital Personal Data Protection Act, 2023, and its Rules | Government of India |
-
-Brochure: https://thegavshackathon.com/docs/Tech4Bharat-2026-Problem-Statements.pdf
-
-PS section names used in citations: *Problem*, *Who*, *Today*, *Cost*, *Others*, *Hard*, *Boundaries*, *Field Q1–Q6*, *Money*.
+| **LAW-PA** | RBI Master Direction on Regulation of Payment Aggregators (2025, updated 11 Nov 2026), including escrow account rules | rbi.org.in |
+| **LAW-PACB** | RBI regulation of Payment Aggregators – Cross Border (PA-CB) | rbi.org.in |
+| **LAW-TAX** | GST provisions for e-commerce operators and income-tax TDS on e-commerce payments | To be confirmed by a chartered accountant before the first paid transaction (OQ-02) |
+| **LAW-CALL** | TRAI/DoT rules on commercial calls | Telecom regulator; provider compliance pages |
 
 ## 3. Conventions
 
 **Priority**
-- **Must**: a source requires it explicitly, or the problem statement names it as part of the problem. Missing it risks disqualification or a direct loss of score.
-- **Should**: the problem statement or judging criteria directly imply it.
-- **Could**: an add-on, deferred until all Must and Should requirements are met.
+- **Must:** required for the phase it is tagged with. Without it the phase isn't done.
+- **Should:** expected in that phase; can slip one phase with a recorded reason.
+- **Could:** considered only after the phase's Musts and Shoulds are met.
+
+**Phase tags:** **Ph0** Foundation · **Ph1** Cluster MVP · **Ph2** Gigs and trust · **Ph3** Scale · **Ph4** Cross-border. A requirement applies from its phase onward.
 
 **ID prefixes**
 
-| Prefix | Group |
-|---|---|
-| HC | Hackathon constraints |
-| ST | Stakeholders |
-| FR-BUY | Functional: buying raw material |
-| FR-QUO | Functional: costing and quoting |
-| FR-MKT | Functional: reaching buyers |
-| FR-POOL | Functional: buying together |
-| AG | Agentic behaviour |
-| BD | Boundaries |
-| NF | Non-functional (operating conditions) |
-| DT | Data, consent and privacy |
-| FD | Field research |
-| EV | Evaluation |
+| Prefix | Group | Prefix | Group |
+|---|---|---|---|
+| BIZ | Business rules and trust charter | FR-TRUST | Compliance and competency |
+| ST | Stakeholders | FR-PAY | Payments and escrow |
+| FR-BUY | Buying (buyer agent) | FR-LOG | Logistics |
+| FR-QUO | Costing and quoting | FR-FIN | Finance |
+| FR-MKT | Reaching buyers | FR-DSP | Quality and disputes |
+| FR-POOL | Buying together | FR-ACC | Accounts and organisations |
+| FR-CAT | Catalogue marketplace | AG | Agentic behaviour |
+| FR-RFQ | Open requests and bids | BD | Boundaries |
+| FR-SELL | Seller agent | NF | Non-functional |
+| FR-GIG | Subcontracting gigs | DT | Data, consent and privacy |
+| SEC | Security | LEG | Legal and regulatory |
+| EVD | Evidence and validation | KPI | Success metrics |
+
+**Retired IDs** (kept here so old references resolve): HC-01 to HC-08 (hackathon constraints), EV-T1 to EV-T4 and EV-E1 to EV-E5 (judging criteria), FD-01 to FD-08 (replaced by EVD-01 to EVD-06; see §15).
 
 **AC** means acceptance criteria: the testable condition that shows a requirement is met.
 
 ## 4. Problem summary
 
-From PS:
-- **Who:** Owners of fabrication, plastics, garment and component units (5–50 workers). They handle purchase and quoting themselves, between running the shop floor.
-- **Today:**
-  - Rates arrive by phone and WhatsApp and get compared on paper.
-  - Quotes to buyers are worked out by rule of thumb.
-  - Most business comes from a few familiar local buyers.
-- **Cost:**
-  - Units overpay for material.
-  - They take orders that lose money.
-  - They miss bids they should have won.
-  - They stay dependent on a handful of customers.
-- **Why it's hard:**
-  - Quotes are unstructured and multilingual.
-  - Prices are volatile.
-  - Vague buyer specifications must be mapped to what the shop floor can really produce.
+Small industrial businesses lose money at every step of the supply chain (PS, EVD):
 
-The problem has **three parts**, and Handel must address all three:
-1. buying (overpaying for material)
-2. quoting (quoting at a loss)
-3. reach (dependence on a few local buyers)
+| ID | Problem | Where it hurts |
+|---|---|---|
+| P-01 | Rates come by phone and chat and are compared on paper; hidden freight, credit and tax costs | Overpaying for material |
+| P-02 | Quotes to buyers worked out by rule of thumb; slow quotes | Loss-making orders; bids and exports lost |
+| P-03 | Most business from a few local buyers | Dependence and weak bargaining power |
+| P-04 | Idle machines while other units turn away work | Wasted capacity |
+| P-05 | Orders too large for one unit | Lost large contracts |
+| P-06 | No way to know whether a new counterparty can deliver; fake listings | Fraud, failed orders |
+| P-07 | Advance-payment risk; delayed payments | Stuck working capital |
+| P-08 | High freight on small loads; empty return trips | Logistics cost |
+| P-09 | Surplus stock and offcuts with no buyer | Dead capital |
+| P-10 | Specs mismatched between buyer and shop floor | Rework, disputes |
+
+Existing platforms either sell leads (directories), act as the seller or lender themselves (procurement platforms), or keep the buyer relationship (contract-manufacturing aggregators). None gives a small business **its own agent** that links buying, quoting, capacity and trust, and is paid the same whoever wins (PLAN).
 
 ## 5. Stakeholders
 
-| ID | Stakeholder | Role relative to Handel | Source |
-|---|---|---|---|
-| ST-01 | **Unit owner** | Primary user. Raises purchase needs, approves awards, approves quotes and sets limits | PS Who |
-| ST-02 | Suppliers and traders | Receive requests for quotes and send quotes. Negotiation counterparty | PS Others |
-| ST-03 | Buyers and their purchase teams | Send enquiries and receive the unit's quotes | PS Others |
-| ST-04 | Transporters | Quote freight. Their charges make up part of landed cost | PS Others |
-| ST-05 | Industrial associations and clusters | Group of units. Partner for buying together and referrals | PS Others |
-| ST-06 | Neighbouring units | Possible partners in a joint purchase and for referring work | PS Field Q6 |
-| ST-07 | JanAI Café operator | Helps in person wherever documents, authentication or physical presence are needed | BX-Cond |
+| ID | Stakeholder | Role relative to Handel |
+|---|---|---|
+| ST-01 | **Unit owner** | Primary user. Raises needs, approves awards, quotes, payments and limits. Can be a buyer, seller, maker or all three |
+| ST-02 | **Suppliers and traders** | List goods, answer requests, bid, post deals, fulfil orders |
+| ST-03 | **Buyers** | Industrial buyers, factories and shops (businesses only). Order from listings, post requests, send enquiries |
+| ST-04 | **Transporters and logistics partners** | Quote and carry freight; part of landed cost |
+| ST-05 | **Industrial associations and clusters** | Onboarding channel; partner for pooling, referrals and analytics |
+| ST-06 | **Job-work units and neighbouring units** | Bid on gigs; join pools; send and receive referrals |
+| ST-07 | **Local operator** | Paid helper who onboards and assists units in person (formerly JanAI Café operator) |
+| ST-08 | **Escrow and payment partner** | RBI-authorised payment aggregator or bank that holds and moves funds |
+| ST-09 | **Finance partners** | TReDS platforms, NBFCs and banks |
+| ST-10 | **Verification sources** | GST, PAN, Udyam and MCA records and the services that query them |
+| ST-11 | **Handel operations** | Dispute desk, compliance review, support and grievance officer |
 
-## 6. Hackathon constraints (HC)
+## 6. Business rules and trust charter (BIZ)
 
-| ID | Requirement | Source | Priority |
-|---|---|---|---|
-| HC-01 | The team has exactly 4 currently enrolled students from recognised Indian institutions. | WEB-Rules, WEB-FAQ | Must |
-| HC-02 | The solution addresses problem statement 4.1. | WEB-Rules, WEB-Time | Must |
-| HC-03 | The solution is submitted on HackCulture by the deadline, in the published format. *(Deadline and format still to be announced.)* | WEB-Time | Must |
-| HC-04 | A **working prototype** is ready before the Grand Finale (27 Dec 2026, Bangalore Palace). The finale is for presenting, demonstrating and judging, not for building. | WEB-Time, WEB-FAQ | Must |
-| HC-05 | Original work only, with fair use of tools and data. | WEB-Rules | Must |
-| HC-06 | Sandboxed or simulated integrations are allowed **only if disclosed**. | BX-Build, WEB-Rules | Must |
-| HC-07 | The solution qualifies as an **Agentic AI system**: "the bar is a system that acts for its user, well beyond answering questions." | PS tag, BX-Build | Must |
-| HC-08 | The team follows IP terms for hackathon work once they're published. Pre-existing work stays with the team. | WEB-Rules | Must |
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| BIZ-01 | Handel's fee on a deal is the **same whichever competing seller wins**. | For any request, the fee for every eligible offer is identical, or falls in the same wide value slab defined in the published fee schedule. | Must | Ph1 |
+| BIZ-02 | **Fees never enter an agent's ranking or recommendation.** | The ranking function takes no fee input; an architecture test enforces it. | Must | Ph0 |
+| BIZ-03 | **No paid ranking.** Promoted listings, if offered, are labelled "Promoted" and never appear as, or inside, an agent's recommendation. | No code path lets payment change an agent's rank; promoted items are labelled wherever shown. | Must | Ph1 |
+| BIZ-04 | **Handel never trades.** It holds no inventory and is never the buyer or seller in a deal on the network. | No order has Handel as buyer or seller of goods; Handel invoices only its own fees. | Must | Ph1 |
+| BIZ-05 | **Handel never holds customer funds in its own account** and never lends from its own balance sheet. Funds are held by an escrow partner (FR-PAY-01). | Every inbound payment lands in a partner escrow account; Handel's accounts receive only its fees. | Must | Ph1 |
+| BIZ-06 | Every recommendation and every score is **explainable** in plain words, with its inputs. | Any ranked offer and any score can be expanded to its inputs and sources (see NF-09). | Must | Ph0 |
+| BIZ-07 | Every score entry can be **disputed** by the party it concerns. | A dispute can be raised on any score entry and gets a recorded outcome (FR-TRUST-07). | Must | Ph2 |
+| BIZ-08 | A **person approves every award and every payment release** that isn't automatic under terms both parties agreed in advance. | See BD-02, FR-PAY-03. | Must | Ph0 |
+| BIZ-09 | **Bids are confidential.** No party sees another's identity or price. | See RULE-B3; tested on every outbound message. | Must | Ph0 |
+| BIZ-10 | **Data is never sold.** Any data product (price index, analytics) is anonymised, aggregated and based on consent. | See DT-08. Data products exist only behind consent flags. | Must | Ph3 |
+| BIZ-11 | Any **referral or partner fee** Handel earns (finance, logistics, escrow handling) is shown to the user before they choose. | The fee and who pays it appear on the screen where the user picks the partner. | Must | Ph1 |
+| BIZ-12 | **Business-to-business only.** Every account is a business (GSTIN, Udyam or other business proof). | Onboarding rejects accounts without business proof (FR-TRUST-01). | Must | Ph1 |
 
 ## 7. Functional requirements
 
-### 7.1 Buying raw material (FR-BUY)
+### 7.1 Buying: the buyer agent (FR-BUY)
 
-| ID | Requirement | Source | Acceptance criteria | Priority |
-|---|---|---|---|---|
-| FR-BUY-01 | The owner raises a purchase need once (material, specification, quantity, date needed) instead of calling suppliers one by one. | PS Problem ("calling 5–10 suppliers repeatedly") | One request from the owner reaches every selected supplier. The owner makes no supplier calls. | Must |
-| FR-BUY-02 | Handel asks suppliers for quotes through channels they already use, or can join in one step. | PS Today ("phone and WhatsApp") | A supplier can respond without installing anything new or creating an account. If a supplier doesn't join, the owner can relay the request and the reply. | Must |
-| FR-BUY-03 | Handel accepts quotes in **unstructured, multilingual** form: free text, voice and images of handwritten or printed quotes. | PS Hard | Each format becomes a structured quote: item, rate, unit, quantity, taxes, freight, payment terms, validity and delivery date. Missing fields are marked as missing, not guessed. | Must |
-| FR-BUY-04 | Handel converts every quote to a comparable **landed cost**, including transport, loading, taxes, payment and credit terms, and delivery timing. | PS Others ("transporters, who shape landed cost"), Field Q2 ("which costs get missed") | Each quote shows a landed cost per unit with every component listed. Assumed values are labelled as assumptions. | Must |
-| FR-BUY-05 | Handel ranks quotes and recommends one, with reasons the owner can understand. | PS Today ("compared on paper") | The owner gets a ranked shortlist, with a plain-language reason for each position. | Must |
-| FR-BUY-06 | Handel follows a purchase from start to award: pending replies, follow-ups and deadline. | PS Problem, BX-Build | Each purchase has a visible status at every point until it is awarded or cancelled. | Must |
-| FR-BUY-07 | Handel accounts for **price volatility**: every quote carries its date and validity, and stale quotes are flagged or refreshed. | PS Hard ("prices are volatile") | No expired quote is ranked without a warning. | Must |
-| FR-BUY-08 | Handel makes suppliers **compete**: it runs downward bidding rounds and negotiates, always within limits the owner sets (see BD-01). | PS Boundaries, PS Problem ("still missing better deals") | Suppliers can lower their offers in at least one round. Every counter-offer is within limits, truthful and logged. | Should |
-| FR-BUY-09 | Handel can bring in suppliers beyond the owner's usual contacts to find better deals. | PS Problem ("still missing better deals") | Suppliers outside the owner's list can be added, and their source is shown. | Should |
-| FR-BUY-10 | Handel records the time and effort spent on each purchase. | PS Field Q1 | Time per purchase and number of suppliers contacted can be reported. | Should |
-| FR-BUY-11 | Suppliers can offer **deals** (surplus lots, lump-sum offers), and Handel matches them to owners who need that material. | PS Problem ("still missing better deals") | A supplier's deal reaches only owners with a matching need, and an owner can respond within their own ceiling. | Should |
-| FR-BUY-12 | Handel **benchmarks** each quote against reference prices so the owner can tell whether a rate is fair. | PS Problem, PS Today | Each recommendation shows how it compares with a dated reference price and names the reference's source. | Should |
-| FR-BUY-13 | Handel asks **transporters for freight quotes** when material isn't delivered, and uses the best one in landed cost. | PS Others ("transporters, who shape landed cost") | For ex-yard quotes, at least one real freight quote is requested. The landed cost shows whether freight is quoted or estimated. | Should |
-| FR-BUY-14 | The owner can protect **relationship suppliers** (e.g. those who give credit) from bidding rounds, while still comparing their quotes. | PS Others (suppliers), PS Boundaries | Each supplier can be set to "compete" or "relationship". Relationship suppliers get no rank-feedback rounds. | Should |
+| ID | Requirement | Source | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|---|
+| FR-BUY-01 | The owner raises a purchase need once (goods, specification, quantity, date needed) instead of calling suppliers one by one. | PS Problem | One request reaches every selected supplier. The owner makes no supplier calls. | Must | Ph0 |
+| FR-BUY-02 | Handel asks suppliers for quotes through channels they already use, or can join in one step. | PS Today | A supplier can respond without installing anything or creating an account. A supplier who doesn't join is handled by owner relay. | Must | Ph0 |
+| FR-BUY-03 | Handel accepts quotes in **unstructured, multilingual** form: free text, voice and images of handwritten or printed quotes. | PS Hard | Each becomes a structured quote (item, rate, unit, quantity, taxes, freight, payment terms, validity, delivery date). Missing fields are marked missing, not guessed. Extracted values pass SEC-01. | Must | Ph0 |
+| FR-BUY-04 | Handel converts every quote to a comparable **landed cost**, including transport, loading, taxes, payment and credit terms, and delivery timing. | PS Others, Field Q2 | Each quote shows a landed cost per unit with every component listed. Assumed values are labelled as assumptions. | Must | Ph0 |
+| FR-BUY-05 | Handel ranks quotes and recommends one, with reasons the owner can understand. | PS Today | A ranked shortlist with a plain-language reason for each position. | Must | Ph0 |
+| FR-BUY-06 | Handel follows a purchase from start to award: pending replies, follow-ups and deadline. | PS Problem | Each purchase has a visible status at every point until awarded or cancelled. | Must | Ph0 |
+| FR-BUY-07 | Handel accounts for **price volatility**: every quote carries its date and validity, and stale quotes are flagged or refreshed. | PS Hard | No expired quote is ranked without a warning. | Must | Ph0 |
+| FR-BUY-08 | Handel makes suppliers **compete**: downward bidding rounds and negotiation, always within the owner's limits (BD-01). | PS Boundaries | Suppliers can lower offers in at least one round. Every counter-offer is within limits, truthful and logged. Default feedback is a rank band only (SEC-11). | Should | Ph1 |
+| FR-BUY-09 | Handel can bring in suppliers beyond the owner's usual contacts. | PS Problem | Network suppliers outside the owner's book can be added, with their source and verification level shown. | Should | Ph1 |
+| FR-BUY-10 | Handel records the time and effort spent on each purchase. | PS Field Q1 | Time per purchase and suppliers contacted can be reported. | Should | Ph0 |
+| FR-BUY-11 | Suppliers can offer **deals** (surplus lots, lump-sum offers), matched to buyers who need them. | PS Problem | A deal reaches only buyers with a matching need or opt-in; a buyer can respond within their own ceiling. | Should | Ph1 |
+| FR-BUY-12 | Handel **benchmarks** each quote against reference prices. | PS Problem | Each recommendation shows a dated reference price and its source (DT-08 applies). | Should | Ph3 |
+| FR-BUY-13 | Handel asks **transporters for freight quotes** when goods aren't delivered, and uses the best one in landed cost. | PS Others | For ex-yard offers, at least one freight quote is requested; landed cost shows whether freight is quoted or estimated. | Should | Ph2 |
+| FR-BUY-14 | The owner can protect **relationship suppliers** from bidding rounds while still comparing their quotes. | PS Others | Each supplier is "compete" or "relationship"; relationship suppliers get no rank-feedback rounds. | Should | Ph1 |
+| FR-BUY-15 | The agent ranks by an **optimality score**, not price alone: landed cost, delivery time, supplier reliability, distance, credit terms and risk. The buyer can change the weights. | PLAN | The shortlist shows each factor's contribution; changing a weight re-ranks and explains the change. | Must | Ph1 |
+| FR-BUY-16 | The buyer sets a **decision deadline**; the agent collects and compares offers until then, then presents the shortlist. | PLAN | Offers arriving after the deadline are flagged *late* and ranked below on-time offers unless the buyer says otherwise. | Must | Ph1 |
+| FR-BUY-17 | The buyer's chosen **fulfilment mode** (door delivery, pickup, own vehicle) changes landed cost accordingly. | PLAN | Landed cost for each offer is shown per available fulfilment mode. | Must | Ph1 |
 
 ### 7.2 Costing and quoting (FR-QUO)
 
-| ID | Requirement | Source | Acceptance criteria | Priority |
-|---|---|---|---|---|
-| FR-QUO-01 | Handel accepts buyer enquiries, including **vague specifications** (text, voice, photos of drawings or samples). | PS Hard | Each enquiry becomes a structured job description. Unclear points are listed. | Must |
-| FR-QUO-02 | Handel maps the enquiry to **what the shop floor can actually produce**. | PS Hard | Handel holds a capability profile for the unit (machines, processes, materials, capacity). Work the unit can't do, or that is ambiguous, is flagged, and clarifying questions are drafted. | Must |
-| FR-QUO-03 | Handel builds a cost estimate from current material rates, process or machine cost, scrap, overhead, freight and margin. | PS Problem ("costing is approximate") | An itemised cost sheet in which every line traces to its input and the input's date. | Must |
-| FR-QUO-04 | Handel warns before any quote that is **below cost**. | PS Cost ("take orders that lose money") | A quote below the computed cost is always flagged before it can be sent. | Must |
-| FR-QUO-05 | The owner approves every quote before it goes to a buyer (see BD-03). | PS Boundaries, BX-Build | No quote is sent without a recorded owner approval. | Must |
-| FR-QUO-06 | Handel shows a competitive price range (floor and target) so the unit doesn't lose bids it could win. | PS Cost ("miss bids they should have won") | Every cost sheet shows a floor price and a target price. | Should |
-| FR-QUO-07 | Handel compares how a job actually turned out against its quote, to improve future costing. | PS Field Q4 | After a job, actual cost can be recorded against quoted cost and the difference reported. | Should |
-| FR-QUO-08 | Handel **derives the unit's cost rates** (machine-hour rate, overhead, labour) from information the owner actually has: power bill, wages, rent, machine list and past jobs. It does not assume the owner knows these rates. | PS Today ("quotes are worked out by rule of thumb"), PS Problem ("costing is approximate") | An owner who doesn't know their machine-hour rate can still get a cost sheet. Each derived rate shows how it was calculated. | Must |
+| ID | Requirement | Source | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|---|
+| FR-QUO-01 | Handel accepts buyer enquiries, including **vague specifications** (text, voice, photos of drawings or samples). | PS Hard | Each enquiry becomes a structured job description; unclear points are listed. | Must | Ph0 |
+| FR-QUO-02 | Handel maps the enquiry to **what the shop floor can actually produce**. | PS Hard | A capability profile exists (machines, processes, materials, capacity). Infeasible or ambiguous work is flagged and clarifying questions drafted. | Must | Ph0 |
+| FR-QUO-03 | Handel builds a cost estimate from current material rates, process cost, scrap, overhead, freight and margin. | PS Problem | An itemised cost sheet in which every line traces to its input and the input's date. | Must | Ph0 |
+| FR-QUO-04 | Handel warns before any quote **below cost**. | PS Cost | A quote below computed cost is always flagged before it can be sent. | Must | Ph0 |
+| FR-QUO-05 | The owner approves every quote before it goes to a buyer (BD-03). | PS Boundaries | No quote is sent without a recorded owner approval. | Must | Ph0 |
+| FR-QUO-06 | Handel shows a floor and a target price. | PS Cost | Every cost sheet shows both. | Should | Ph0 |
+| FR-QUO-07 | Handel compares a job's actual result with its quote, to improve future costing. | PS Field Q4 | Actual cost can be recorded against quoted cost and the difference reported. | Should | Ph1 |
+| FR-QUO-08 | Handel **derives the unit's cost rates** (machine-hour, labour, overhead) from what the owner has: power bill, wages, rent, machine list and past jobs. | PS Today | An owner who doesn't know their machine-hour rate still gets a cost sheet; each rate shows its working. | Must | Ph0 |
+| FR-QUO-09 | Process cost comes from a **deterministic process-time model** per operation (cutting, bending, punching, welding and others), with inputs taken from the drawing or the owner, never computed by an LLM. | REV V-24 | Every process line shows its operation inputs (e.g. cut length, pierces, bends), the speed or time table used and its version. | Must | Ph0 |
+| FR-QUO-10 | The rate builder separates a power bill's **fixed or demand charges** from **energy charges**: energy goes into the per-hour power cost, fixed charges into overhead. | REV V-24 | With bill line items, the tariff uses energy charges ÷ kWh. Without them, the total is used and labelled *assumed*. | Must | Ph0 |
+| FR-QUO-11 | The owner's costed quote can be exported as an **editable spreadsheet and a PDF** in the unit's name. | PLAN (firm practice) | Both formats are produced from the same cost sheet; edits in the spreadsheet don't change Handel's record. | Should | Ph0 |
 
 ### 7.3 Reaching buyers (FR-MKT)
 
-| ID | Requirement | Source | Acceptance criteria | Priority |
-|---|---|---|---|---|
-| FR-MKT-01 | Handel helps the unit **win work beyond its usual few buyers**. | PS Problem ("rarely sell beyond their local network"), PS Cost ("dependent on a handful of customers", "miss bids they should have won") | The unit can receive enquiries from at least one source outside its existing buyers (see FR-MKT-03), and can answer any enquiry with a costed quote quickly enough to bid. | Must |
-| FR-MKT-02 | Handel records where each enquiry came from. | PS Field Q5 | The source of each enquiry can be reported. | Should |
-| FR-MKT-03 | **Capacity referral:** when a unit can't make a job, or is full, Handel can offer the enquiry to nearby Handel units that can, with consent from both sides. Units can receive work this way. | PS Problem, PS Others (associations and clusters), Field Q5 | A declined enquiry can be referred to a matching unit. The receiving unit sees only what the referring owner and buyer allow. | Must |
+| ID | Requirement | Source | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|---|
+| FR-MKT-01 | Handel helps a unit **win work beyond its usual few buyers**. | PS Problem, PS Cost | The unit receives enquiries from at least one source outside its existing buyers (network requests, gigs or referrals) and can answer with a costed quote quickly enough to bid. | Must | Ph1 |
+| FR-MKT-02 | Handel records where each enquiry came from. | PS Field Q5 | The source of each enquiry can be reported. | Should | Ph0 |
+| FR-MKT-03 | **Capacity referral:** when a unit can't make a job or is full, Handel can offer it to matching units, with consent from both sides. | PS Problem, PS Others | A declined enquiry can be referred; the receiver sees only what the referring owner and buyer allow (DT-09). | Must | Ph1 |
 
 ### 7.4 Buying together (FR-POOL)
 
-| ID | Requirement | Source | Acceptance criteria | Priority |
+| ID | Requirement | Source | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|---|
+| FR-POOL-01 | Neighbouring units can combine purchases of the same goods. | PS Field Q6 | Two or more units' needs merge into one request. | Should | Ph2 |
+| FR-POOL-02 | Every participant sees how cost and quantity are split, and commits and pays only its own share. | PS Boundaries | Each unit sees the full split and approves its own share separately. | Should | Ph2 |
+
+### 7.5 Catalogue marketplace (FR-CAT)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
 |---|---|---|---|---|
-| FR-POOL-01 | Neighbouring units can combine purchases of the same material. | PS Field Q6, PS Others (clusters) | Two or more units' needs can be merged into one request for quotes. | Should |
-| FR-POOL-02 | Every participant can see how cost and quantity are split, and each unit commits and pays only its own share. | PS Boundaries (a person makes every payment) | Each unit sees the full split and approves its own share separately. | Should |
+| FR-CAT-01 | Sellers can **list goods** with category, specification, unit of measure, price slabs by quantity (from single packs to bulk), stock or lead time, and dispatch location. | A listing can be created by chat (voice, text or photo) or the web app and is searchable once approved. | Must | Ph1 |
+| FR-CAT-02 | Categories are **configuration, not code**: each category defines its specification fields, units and weight or conversion rules. | A new category is added without a code change; existing listings are unaffected. | Must | Ph1 |
+| FR-CAT-03 | Buyers search and filter by category, specification, quantity, price, verification level and score. | Results update within NFS-06 targets. | Must | Ph1 |
+| FR-CAT-04 | Results can be **ranked by distance** from the buyer's chosen delivery or pickup location. | Each result shows distance; distance is one input to the optimality score (FR-BUY-15). | Must | Ph1 |
+| FR-CAT-05 | Before ordering, the buyer chooses **door delivery**, **pickup in person** or **own vehicle**, and sees the **total price for each option** (goods, freight or loading, charges, taxes). | No order can be placed without a total for the chosen mode. | Must | Ph1 |
+| FR-CAT-06 | **Small quantities** are supported (e.g. one box of 50 screws), with the cost of each fulfilment option shown so the buyer can pick pickup when delivery isn't worth it. | An order for a single pack can be placed and fulfilled by pickup or delivery. | Must | Ph1 |
+| FR-CAT-07 | An order passes through clear states (placed, accepted, ready, dispatched or collected, delivered, inspected, closed) visible to both sides. | Every order shows its state and next step. | Must | Ph1 |
+| FR-CAT-08 | The seller issues the **tax invoice** for the goods; Handel issues invoices only for its own fees (BIZ-04). | Each order links the seller's invoice; Handel's fee invoice is separate. | Must | Ph1 |
+| FR-CAT-09 | **Promoted listings** (if offered) are labelled and kept out of agent recommendations (BIZ-03). | Label visible everywhere a promoted listing appears. | Could | Ph3 |
+
+### 7.6 Open requests and bids (FR-RFQ)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-RFQ-01 | When nothing listed fits, a buyer can **post a request**: goods, specification, quantity, location, fulfilment mode and deadline. | A request can be posted by voice, text or photo and is confirmed by read-back before it goes out. | Must | Ph1 |
+| FR-RFQ-02 | Handel **notifies matching suppliers**, nearest and best-scored first, within limits on how many are notified. | Only suppliers whose categories and service area match receive it; the number notified is recorded. | Must | Ph1 |
+| FR-RFQ-03 | Suppliers bid **one all-inclusive figure** with its components: goods, delivery or loading, charges, GST and payment terms. | A bid without required components is incomplete and can't be ranked until completed. | Must | Ph1 |
+| FR-RFQ-04 | Bids are **sealed**; no bidder sees another's identity or price (BIZ-09). | No outbound message or page exposes another bidder. | Must | Ph1 |
+| FR-RFQ-05 | The buyer agent compares bids by the optimality score and presents a shortlist at the deadline (FR-BUY-15, FR-BUY-16). | Shortlist with reasons at the deadline. | Must | Ph1 |
+| FR-RFQ-06 | An awarded bid becomes an **order** with the exact agreed terms, confirmed by both sides (RULE-A1). | The order carries the terms hash of the approved bid (SEC-02). | Must | Ph1 |
+| FR-RFQ-07 | A request with too few bids can be extended once or widened, with the buyer's consent. | Extension or widening is recorded with consent. | Should | Ph1 |
+
+### 7.7 Seller agent (FR-SELL)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-SELL-01 | A seller keeps a **rate card** (items, prices by quantity, validity) that the agent uses to answer requests. | Rate card can be updated by voice, text, photo of a price list, or spreadsheet upload. | Must | Ph1 |
+| FR-SELL-02 | The seller agent can **answer matching requests automatically** within limits the seller sets (minimum price, maximum quantity, areas served); anything outside goes to the seller. | No automatic bid breaks a seller limit; each automatic bid is logged. | Must | Ph1 |
+| FR-SELL-03 | Sellers can post **deals** for surplus stock, offcuts and dead stock (FR-BUY-11). | A deal reaches only matching buyers. | Should | Ph1 |
+| FR-SELL-04 | Sellers manage orders (accept, set ready time, dispatch, record handover) from chat or the web app. | Every order state change by the seller is possible in both. | Must | Ph1 |
+| FR-SELL-05 | A seller can see their own score, its reasons and how to improve it (BIZ-06). | Score page lists each contributing entry. | Should | Ph2 |
+
+### 7.8 Subcontracting gigs (FR-GIG)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-GIG-01 | A unit can **post a job** for industrial services (laser or plasma cutting, bending, punching, machining, welding, coating and others) with drawing, material, quantity, tolerances and deadline. | A job can be posted from chat or the web app with attachments. | Must | Ph2 |
+| FR-GIG-02 | Drawings are read into a **structured spec** (operations, dimensions, material, quantities); unclear points are listed for the poster to confirm. | Poster confirms the spec before the job is published. | Must | Ph2 |
+| FR-GIG-03 | The job states who supplies the material (**free-issue** by the poster, or by the job-work unit). | Material responsibility is a required field and appears in the terms. | Must | Ph2 |
+| FR-GIG-04 | Only units whose **verified capability** matches every required operation can bid (RULE-F2). | Units lacking any operation never see the job as biddable. | Must | Ph2 |
+| FR-GIG-05 | Gigs run on **milestones** (e.g. material received, first-piece approval, dispatch, acceptance), each with its own payment release (FR-PAY-04). | Each milestone has evidence and an approval record. | Must | Ph2 |
+| FR-GIG-06 | **First-piece approval**: production beyond the first piece waits for the poster's approval when the job requires it. | Milestone blocked until approval is recorded. | Should | Ph2 |
+| FR-GIG-07 | A large job can be **split across units** under a lead unit, with each unit's share, terms and payment shown to all parties. | Each sub-award has its own approval and milestones. | Could | Ph3 |
+| FR-GIG-08 | The buyer-side poster gets the drawing title block and identity removed when a job is shown to bidders, unless they choose otherwise (DT-09). | Bidders see the redacted drawing by default. | Must | Ph2 |
+
+### 7.9 Compliance and competency (FR-TRUST)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-TRUST-01 | Every account passes **business identity checks** against official records (GST, PAN, Udyam, MCA as applicable), for buyers and sellers alike. | Each account shows which checks passed, their source and date. | Must | Ph1 |
+| FR-TRUST-02 | Profiles carry a **verification level** (self-declared, document-verified, site-verified), shown wherever the unit appears. | Level shown on every listing, bid and gig. | Must | Ph1 |
+| FR-TRUST-03 | **Capability and capacity** (machines, processes, sizes, monthly capacity) can be verified by documents, photos or video, or a site visit by a local operator. | Each capability line shows how it was verified. | Must | Ph2 |
+| FR-TRUST-04 | **Scores are built only from completed transactions on the network**: on-time delivery, spec accuracy, disputes and their outcomes, response rate, and payment behaviour for buyers. | Every score component links to the transactions behind it. | Must | Ph2 |
+| FR-TRUST-05 | **New units** are labelled "new" and are not penalised for having no history. | A unit with no history has no score, not a low score. | Must | Ph2 |
+| FR-TRUST-06 | Withdrawing after winning, and other gaming patterns, are recorded and shown to future buyers (REV V-22). | A withdrawal after award appears in the supplier's record. | Must | Ph1 |
+| FR-TRUST-07 | A party can **dispute** any score entry; the entry is marked "under review" until resolved (BIZ-07). | Each dispute has an owner, a deadline and a recorded outcome. | Must | Ph2 |
+| FR-TRUST-08 | Verification is **re-checked periodically** (e.g. GST status) and on risk signals (changed bank account, sudden category change). | A failed re-check lowers the verification level and notifies the unit. | Should | Ph2 |
+| FR-TRUST-09 | Accounts showing **fraud signals** (duplicate identities, proxy accounts, mismatched records) are held for review before they can transact. | Held accounts can't bid, list or receive payouts. | Must | Ph1 |
+
+### 7.10 Payments and escrow (FR-PAY)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-PAY-01 | Buyer payments for network orders are held in an **escrow account operated by an RBI-authorised payment aggregator or bank** (BIZ-05, LEG-02). | No order payment passes through an account Handel controls. | Must | Ph1 |
+| FR-PAY-02 | Handel's role is to **instruct** the partner: when to release, refund or split, according to the order's agreed rules. | Every instruction is logged with the event that triggered it. | Must | Ph1 |
+| FR-PAY-03 | Funds are released to the seller on **delivery confirmation plus the inspection window**, or earlier if the buyer accepts; a dispute pauses release (FR-DSP). | Release happens only under the agreed rule or a recorded approval. | Must | Ph1 |
+| FR-PAY-04 | Gig payments are released **per milestone** (FR-GIG-05). | Each release references its milestone approval. | Must | Ph2 |
+| FR-PAY-05 | Handel's fee is **deducted at release** according to the published schedule (BIZ-01) and invoiced separately. | Fee shown to both parties before the order is placed. | Must | Ph1 |
+| FR-PAY-06 | Orders paid **outside escrow** (cash or direct transfer at pickup, for example) are allowed but labelled "unprotected", and get no payment protection. | Label shown at checkout and on the order. | Should | Ph1 |
+| FR-PAY-07 | Every payment event is **reconciled** daily against the partner's records. | Mismatches raise an alert and block further releases for that order. | Must | Ph1 |
+| FR-PAY-08 | **Cross-border** payments go only through a partner authorised as a cross-border payment aggregator (LEG-03). | No cross-border flow without such a partner. | Must | Ph4 |
+
+### 7.11 Logistics (FR-LOG)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-LOG-01 | Handel gets **delivery quotes** from logistics partners and transporters for an order's route and load. | Quote appears in the order's total for door delivery (FR-CAT-05). | Must | Ph1 |
+| FR-LOG-02 | The buyer can **book** delivery through Handel and track it. | Booking and tracking status visible on the order. | Should | Ph2 |
+| FR-LOG-03 | For own-vehicle collection, the seller sets a **loading slot**, and the vehicle and driver details are shared with consent. | Slot and vehicle shown to both sides. | Should | Ph1 |
+| FR-LOG-04 | Loads for pooled purchases can be **combined**; transporters can be offered **return loads**. | Combined or return-load offers reach matching transporters. | Could | Ph3 |
+| FR-LOG-05 | Handel never owns vehicles; any logistics fee to Handel is fixed per booking and disclosed (BIZ-11). | Fee shown before booking. | Must | Ph1 |
+
+### 7.12 Finance (FR-FIN)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-FIN-01 | Sellers can send eligible invoices to a **TReDS** platform for early payment, with consent. | Invoice data shared only after consent. | Could | Ph3 |
+| FR-FIN-02 | Units can be **referred to lenders** for working capital, with consent; any referral fee is disclosed (BIZ-11). | Consent and disclosure recorded before data is shared. | Could | Ph3 |
+| FR-FIN-03 | Transaction history shared with a lender is limited to what the unit selects. | The unit sees exactly what will be shared before confirming. | Must | Ph3 |
+
+### 7.13 Quality and disputes (FR-DSP)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-DSP-01 | Each order and gig records **inspection terms**: what is checked, the inspection window and the evidence required (e.g. photos, weight slip, mill test certificate). | Terms are part of the agreed terms hash. | Must | Ph1 |
+| FR-DSP-02 | **Proof of delivery** is captured at handover (photo, signature or code, weight where relevant). | Each delivered order has proof attached. | Must | Ph1 |
+| FR-DSP-03 | Either party can **raise a dispute** within the inspection window, with evidence; release pauses (FR-PAY-03). | Dispute opens a case with deadlines for each side. | Must | Ph1 |
+| FR-DSP-04 | Disputes are resolved by agreement, or by the Handel dispute desk under published rules, with **time limits** for each step. | Each dispute has a recorded outcome and resulting escrow instruction. | Must | Ph1 |
+| FR-DSP-05 | Dispute outcomes feed both parties' scores (FR-TRUST-04). | Outcome appears in score history. | Must | Ph2 |
+
+### 7.14 Accounts and organisations (FR-ACC)
+
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| FR-ACC-01 | A unit has an owner and can add **users with roles** (delegate, accountant, dispatcher, operator) and limited permissions. | Each action checks the user's role (spec §4). | Must | Ph1 |
+| FR-ACC-02 | A unit can have **several locations** (works, warehouses), each usable as delivery or dispatch point. | Distance and freight use the chosen location. | Should | Ph1 |
+| FR-ACC-03 | A person's identity is linked across channels (chat apps, phone, web) by a verified phone number. | Same person recognised on each channel. | Must | Ph0 |
 
 ## 8. Agentic requirements (AG)
 
-These come directly from the brochure's definition of an Agentic AI system (BX-Build). All are **Must**.
+All **Must**, from Ph0.
 
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
-| AG-01 | **Pursues a goal over many steps** on behalf of the user. | One purchase need runs from request to quotes, comparison, shortlist and award request without the owner driving each step. |
-| AG-02 | **Plans.** | Each case has an explicit plan that is updated as things change. |
-| AG-03 | **Acts in external systems.** Sandboxing is allowed if disclosed (HC-06). | Handel sends and receives messages with suppliers, transporters and buyers itself. |
-| AG-04 | **Keeps memory of the case**, and across cases. | Case history, supplier responses, prices and past quotes are kept and reused. |
-| AG-05 | **Recovers when something fails.** | Each scenario is shown working: a supplier doesn't reply, a quote can't be read, the connection drops mid-case, a price changes after it was quoted. |
-| AG-06 | **Seeks human approval** before any action involving money, legal commitment or personal data. | Awards, payments, outgoing quotes, referrals and sharing of personal data all wait for recorded approval. |
-| AG-07 | Goes **well beyond answering questions**. | The demo shows actions Handel took for the owner, not only answers it gave. |
+| AG-01 | **Pursues a goal over many steps** for its user. | One need runs from request to offers, comparison, shortlist and approval request without the user driving each step. |
+| AG-02 | **Plans.** | Each case has an explicit, visible plan, updated as things change. |
+| AG-03 | **Acts in external systems.** | The agent sends and receives messages, requests quotes, books logistics and instructs escrow itself, within approvals. |
+| AG-04 | **Keeps memory** within and across cases. | Case history, supplier behaviour, prices and past quotes are kept and reused. |
+| AG-05 | **Recovers when something fails.** | Each recovery scenario in spec M-12 is shown working. |
+| AG-06 | **Seeks human approval** before any action involving money, legal commitment or personal data. | Awards, payments, quotes, referrals and data sharing wait for recorded approval. |
+| AG-07 | Goes **well beyond answering questions.** | Users see actions the agent took for them, not just answers. |
 
 ## 9. Boundaries (BD)
 
-| ID | Requirement | Source | Priority |
+| ID | Requirement | Priority | Phase |
 |---|---|---|---|
-| BD-01 | Any negotiation stays within limits the owner sets. | PS Boundaries | Must |
-| BD-02 | **A person makes every award and payment.** Handel never awards an order or pays anyone on its own. | PS Boundaries | Must |
-| BD-03 | A quote to a buyer is a commitment and goes out only after the owner approves it. | BX-Build (legal commitment) | Must |
-| BD-04 | Personal data of owners, suppliers or buyers is shared only with approval. | BX-Build | Must |
+| BD-01 | Any negotiation stays within limits the user sets. | Must | Ph0 |
+| BD-02 | **A person makes every award and every payment decision.** The agent never awards or pays on its own, except automatic releases under terms both parties approved in advance (FR-PAY-03). | Must | Ph0 |
+| BD-03 | A quote or bid to another party is a commitment and goes out only after approval, or within limits the user pre-approved (FR-SELL-02). | Must | Ph0 |
+| BD-04 | Personal data is shared only with approval. | Must | Ph0 |
+| BD-05 | The agent never moves money itself; only the escrow partner does, on Handel's logged instruction. | Must | Ph1 |
 
-## 10. Non-functional requirements: operating conditions (NF)
+## 10. Non-functional requirements (NF)
 
-From BX-Cond unless noted otherwise.
-
-| ID | Requirement | Acceptance criteria | Priority |
-|---|---|---|---|
-| NF-01 | **Voice-first.** | Every core owner action can be done by voice. | Must |
-| NF-02 | **Vernacular**: works in the users' own languages. | At least the languages confirmed in field research (OQ-04). | Must |
-| NF-03 | Handles **mixed-language** input. | Mixed-language speech and text are understood. | Must |
-| NF-04 | Usable with **limited literacy**. | Core tasks can be done without reading long text. | Must |
-| NF-05 | Runs on **entry-level Android** phones. | Tested on a low-end Android device. | Must |
-| NF-06 | Copes with **patchy connectivity**. | No loss of data or case progress when the connection drops. Work resumes when it returns. | Must |
-| NF-07 | Offers an **assisted path through a JanAI Café** wherever documents, authentication or physical presence are needed. | An operator can complete onboarding and assisted steps for a unit. | Must |
-| NF-08 | Fits the owner's day: usable in short interactions between shop-floor work (PS Who). | Each owner interaction takes only a few minutes. | Should |
-| NF-09 | **Explainable**: every recommendation and number can be traced to its inputs (PS Hard, BX-Eval "quality of AI"). | The owner can ask "why?" about any figure and get its inputs. | Should |
-| NF-10 | **Independent of any one messaging channel**: Handel can work over more than one chat app without changing its logic (PS Today, NF-05). | The same case can run over at least two channels. | Should |
+| ID | Requirement | Acceptance criteria | Priority | Phase |
+|---|---|---|---|---|
+| NF-01 | **Voice-first.** | Every core owner action can be done by voice. | Must | Ph0 |
+| NF-02 | **Vernacular.** | The cluster's main language plus English at launch; more languages per cluster. | Must | Ph0 |
+| NF-03 | Handles **mixed-language** input. | Mixed speech and text are understood. | Must | Ph0 |
+| NF-04 | Usable with **limited literacy**. | Core tasks need no long reading; decisions have a voice summary and at most 4 buttons. | Must | Ph0 |
+| NF-05 | Runs on **entry-level Android** phones. | Tested on a low-end device; web pages light enough for slow connections. | Must | Ph0 |
+| NF-06 | Copes with **patchy connectivity**. | No loss of data or progress when the connection drops. | Must | Ph0 |
+| NF-07 | Offers an **assisted path through a local operator** wherever documents, verification or physical presence are needed. | An operator can complete onboarding and verification steps for a unit; operator entries are labelled. | Must | Ph1 |
+| NF-08 | Fits the owner's day. | Each interaction takes only a few minutes. | Should | Ph0 |
+| NF-09 | **Explainable.** | Every figure and score can be traced to its inputs (BIZ-06). | Must | Ph0 |
+| NF-10 | **Independent of any one channel.** | The same case runs over at least two channels without logic changes. | Should | Ph1 |
+| NF-11 | **Web and app access** for listing, ordering, order management and dashboards, alongside chat. | Every FR-CAT, FR-RFQ and FR-SELL action is possible on the web app. | Must | Ph1 |
+| NF-12 | **Availability.** | Production availability target and error budget defined and monitored (arch §12.3). | Must | Ph1 |
+| NF-13 | **Cost per completed order** is measured and kept well below the fee earned on it. | `cost_per_completed_case` reported per task and per order type (REV V-25). | Must | Ph0 |
+| NF-14 | **Scales cluster by cluster** without redesign. | Capacity plan in arch §11.3 holds at the next cluster's expected volume. | Should | Ph3 |
 
 ## 11. Data, consent and privacy (DT)
 
-| ID | Requirement | Source | Priority |
+| ID | Requirement | Source | Priority | Phase |
+|---|---|---|---|---|
+| DT-01 | **Explicit consent** from every person whose data Handel processes. | LAW-DPDP | Must | Ph0 |
+| DT-02 | Collect only the data the task needs. | LAW-DPDP | Must | Ph0 |
+| DT-03 | **Simulated or sample data is clearly labelled** wherever shown. | PLAN | Must | Ph0 |
+| DT-04 | An audit trail of every agent action and every approval. | AG-06, BD | Must | Ph0 |
+| DT-05 | **DPDP compliance:** notice in the person's language; withdrawable consent; access, correction and erasure; named grievance contact; use only for the stated purpose. | LAW-DPDP | Must | Ph0 |
+| DT-06 | Every **processor** that receives personal data is named in the notice (LLM, speech, telephony, observability, database and storage providers, escrow and logistics partners), or personal data is scrubbed before it reaches them. | REV V-19 | Must | Ph0 |
+| DT-07 | Erasure works without breaking the audit chain: personal data in audit payloads is kept separately under a per-person key, and erasure deletes that key. | REV V-16 | Must | Ph1 |
+| DT-08 | Cross-unit aggregates (benchmarks, price index) use at least 5 data points from at least 3 distinct units, exclude the requesting unit's own data, and are rounded. | REV V-17 | Must | Ph3 |
+| DT-09 | Drawings shared with other units (referrals, gigs) have title blocks, logos and file metadata removed; the owner previews and approves exactly what is shared. If removal fails, only the structured spec is shared. | REV V-18 | Must | Ph1 |
+| DT-10 | Retention periods are defined per data type and enforced automatically. | LAW-DPDP | Must | Ph1 |
+
+## 12. Security (SEC)
+
+| ID | Requirement | Source | Priority | Phase |
+|---|---|---|---|---|
+| SEC-01 | **Extracted values are verified deterministically** before use: each value must appear in its source span (text and transcripts); rate units are sanity-checked against the goods; GST, credit days and price ranges are checked against configured bounds. Failures trigger a confirmation question, never a silent correction. | REV V-04 to V-06 | Must | Ph0 |
+| SEC-02 | Every approval is **bound to a hash of the exact terms** shown; any change before execution rejects it and asks again. | REV V-08 | Must | Ph0 |
+| SEC-03 | Awards and releases above a user-set amount need a **step-up PIN**, not just a tap. | REV V-09 | Must | Ph1 |
+| SEC-04 | Intents that change limits, suppliers, modes, margins or case state are **authenticated** on every channel (button confirmation from the verified identity, or PIN on calls). Raising a limit counts as exceeding it and needs approval. | REV V-10 | Must | Ph0 |
+| SEC-05 | PIN lockout is **per user** (3 wrong tries locks for 30 minutes and notifies the user); PIN digits never reach recordings, transcripts, logs or traces. | REV V-11 | Must | Ph2 |
+| SEC-06 | Quotes received by **owner relay** are labelled *sender unverified*; two-sided confirmation is marked not applicable for them. Relay tags are signed and bound to case and supplier. | REV V-12 | Must | Ph0 |
+| SEC-07 | On calls, the spoken-output guard blocks **commitment phrases** as well as unchecked numbers; steps near an award use fixed wording. | REV V-13 | Must | Ph2 |
+| SEC-08 | **Tenant isolation** is enforced in the database for every table with a unit ID; cross-unit features use a separate narrow role and read-only views. | REV V-14 | Must | Ph0 |
+| SEC-09 | The audit hash chain is **anchored outside the database** at regular intervals and can be verified against the anchors. | REV V-15 | Must | Ph1 |
+| SEC-10 | Awards and order confirmations are **idempotent**; a duplicate message can never create a second award or order. | REV V-20 | Must | Ph0 |
+| SEC-11 | Bid feedback defaults to a **rank band only**; an exact "price to beat" is an owner opt-in with a disclosure. | REV V-23 | Must | Ph1 |
+| SEC-12 | Third-party text, speech and images are **data, never instructions**: the planner and intent classifier receive only structured fields. | REV V-07 | Must | Ph0 |
+| SEC-13 | Webhooks and callbacks from partners (escrow, logistics, telephony, chat) are **signature-verified** before acting. | PLAN | Must | Ph1 |
+| SEC-14 | Payout bank-account changes need step-up authentication and a cooling-off period before the next payout. | PLAN | Must | Ph1 |
+
+## 13. Legal and regulatory (LEG)
+
+| ID | Requirement | Priority | Phase |
 |---|---|---|---|
-| DT-01 | **Explicit consent** from the owner and from every supplier, transporter or buyer whose data Handel processes. | BX-Cond, LAW-DPDP | Must |
-| DT-02 | Collect only the data the task needs. | BX-Cond, LAW-DPDP | Must |
-| DT-03 | **Mock integrations are clearly labelled**, in the product and in the demo. | BX-Cond, HC-06 | Must |
-| DT-04 | Keep an audit trail of every action Handel takes and every approval the owner gives. | Derived from AG-06, BD-01 to BD-04 | Should |
-| DT-05 | Comply with the **DPDP Act, 2023**:<br>- a plain-language notice in the person's language<br>- consent that can be withdrawn<br>- access, correction and erasure on request<br>- a named grievance contact<br>- use only for the stated purpose | LAW-DPDP | Must |
+| LEG-01 | **Company and IP:** Handel is operated by an incorporated company; a signed founders' agreement covers equity, roles, vesting and code ownership; the IP position of work created during the hackathon, and of any reused code (e.g. DocuWing), is cleared in writing. | Must | Ph0 |
+| LEG-02 | **Payments:** customer funds are held and moved only by an RBI-authorised payment aggregator or bank, under a written agreement (LAW-PA). | Must | Ph1 |
+| LEG-03 | **Cross-border:** only through a partner authorised for cross-border payment aggregation (LAW-PACB), with export and import documentation handled by the parties. | Must | Ph4 |
+| LEG-04 | **Tax:** Handel's obligations as an e-commerce operator (GST collection at source, income-tax deduction on payments it facilitates, invoicing of its fees) are set up with a chartered accountant **before the first paid transaction** (LAW-TAX). | Must | Ph1 |
+| LEG-05 | **Marketplace model:** Handel holds no inventory and is never a party to the sale (BIZ-04). | Must | Ph1 |
+| LEG-06 | **Terms:** published terms of use, seller and buyer terms, fee schedule, dispute policy, privacy notice and grievance officer. | Must | Ph1 |
+| LEG-07 | **Calls:** outgoing calls follow LAW-CALL (disclosure, consent, business hours, own contacts only); calls to non-team numbers start only after the telephony provider confirms the use case. | Must | Ph2 |
+| LEG-08 | **Data protection:** DT-05 and DT-06 are reviewed by counsel before public launch. | Must | Ph1 |
 
-## 12. Field research (FD)
+## 14. Evidence and validation (EVD)
 
-> **Status (2026-11-19): field visits are not possible before the build.** FD-01 to FD-04 are **not met** for this submission. This is a known, declared gap.
-> - **Mitigation:** desk research (FD-07, `00-desk-research.md`) and honestly labelled team-made test data (FD-08).
-> - **Validation after submission:** `00-field-research-plan.md`, if time allows.
-> - **In the pitch:** say this plainly. Never present desk or team-made data as field findings.
-
-| ID | Requirement | Source | Priority |
+| ID | Requirement | Priority | Phase |
 |---|---|---|---|
-| FD-01 | Take the statement into the field and sit with the unit owners who live with it. | BX-Use | Must |
-| FD-02 | Answer the six field questions with evidence:<br>1. How many suppliers does the owner call for a typical purchase, and how long does it take?<br>2. How are quotes compared, and which costs get missed?<br>3. How was the last quote to a buyer worked out?<br>4. How often has an order turned out to be a loss?<br>5. Where do new buyer enquiries come from today?<br>6. Would neighbouring units buy together? | PS Field Q1–Q6 | Must |
-| FD-03 | Test the statement against what we find, and record what was confirmed and what differed. | BX-Use | Must |
-| FD-04 | Define the solution only after field research: revise this document to v0.2. | BX-Use | Must |
-| FD-05 | **Follow the money**: identify who gains when a unit stops overpaying, and quantify by how much. | PS Money | Must |
-| FD-06 | Collect real samples (quotes, enquiries, cost workings) with consent, to test FR-BUY-03 and FR-QUO-03 against. | Supports EV-T2 | Should |
-| FD-07 | **Desk research:** support the problem, market, costs and channel choices with cited published sources, each graded for reliability. | Substitute for FD-01 to FD-03 | Must |
-| FD-08 | **Honest test data:** measure AI quality on team-made and public datasets with ground truth written in advance. Label them as such everywhere and never present them as field data. | EV-T2, HC-05, DT-03 | Must |
+| EVD-01 | Keep an **evidence register** (`00-evidence.md`): desk research and public online cases, each with platform, date, link, what it shows, a reliability grade (A/B/C) with reason, and the problems and assumptions it bears on. Personal details are paraphrased and anonymised. Sources whose terms forbid this use are dropped and the drop is noted. | Must | Ph0 |
+| EVD-02 | Label evidence honestly: desk research and online cases are never presented as interviews, field visits or pilot data. | Must | Ph0 |
+| EVD-03 | Run a **pilot at a real unit** (a sheet-metal and fabrication firm connected to a founder), with consent and the relationship disclosed, feeding real quotes, rate-builder inputs and job actuals. | Must | Ph0 |
+| EVD-04 | Measure AI quality against **ground truth written in advance**, on labelled pilot and test data (spec §14). | Must | Ph0 |
+| EVD-05 | **Follow the money:** quantify savings and who gains, from pilot and cluster data. | Must | Ph1 |
+| EVD-06 | Interview at least 20 owners and 10 suppliers in the launch cluster before Ph1's gate, and record findings against the assumptions (spec §17). | Should | Ph1 |
 
-## 13. Evaluation requirements (EV)
+## 15. Success metrics (KPI)
 
-Judges score two dimensions (BX-Eval). Weightages are still to be announced. All are **Must**.
-
-| ID | Criterion | What we must be able to show |
+| ID | Metric | Measured from |
 |---|---|---|
-| **Technical dimension** | | |
-| EV-T1 | Architecture | A documented, justified architecture (`03-architecture.md`). |
-| EV-T2 | Quality of AI | **Measured** quality on real field data, such as accuracy at reading quotes and cost-estimate error. |
-| EV-T3 | Working prototype | All Must requirements shown live (HC-04). |
-| EV-T4 | Innovation | What Handel does that existing tools and practice do not (spec §3.1). |
-| **Entrepreneurial dimension** | | |
-| EV-E1 | Problem relevance | Field evidence (FD-01 to FD-03). |
-| EV-E2 | Market | Size and profile of the target units. |
-| EV-E3 | Business model | Who pays and why (FD-05). |
-| EV-E4 | Scalability | How Handel spreads from one unit to clusters and beyond. |
-| EV-E5 | Job creation | Jobs Handel creates or supports, such as café operators and work kept local through referrals. |
+| KPI-01 | Verified savings: effective landed cost of the award against the first quote received, and against the benchmark when available | Purchase cases |
+| KPI-02 | Owner time per purchase and per costed quote | Case timelines |
+| KPI-03 | Enquiry-to-quote time | Enquiry cases |
+| KPI-04 | Repeat ordering: share of active units placing an order or award in each of the last 3 months | Orders |
+| KPI-05 | Paid conversion and retention by plan | Billing |
+| KPI-06 | On-time delivery and spec-accuracy rates across the network | Orders, gigs, disputes |
+| KPI-07 | Dispute rate and median resolution time | Disputes |
+| KPI-08 | Cost per completed order, by task and model | `model_call`, orders (NF-13) |
+| KPI-09 | Cluster density: active buyers and sellers per category in each cluster | Accounts, orders |
+| KPI-10 | Gig completion rate and first-piece approval rate | Gigs |
 
-## 14. Candidate add-ons (deferred)
+## 16. Phases at a glance
 
-These are not requirements yet. We consider them only after every Must and Should is met.
+| Phase | Requirement groups that become Must |
+|---|---|
+| **Ph0 Foundation** | FR-BUY core (01–07, 10), FR-QUO (01–06, 08–10), AG, BD-01–04, NF-01–06, 08–09, 13, DT-01–06, SEC-01, 02, 04, 06, 08, 10, 12, LEG-01, EVD-01–04, BIZ-02, 06, 08, 09 |
+| **Ph1 Cluster MVP** | FR-CAT, FR-RFQ, FR-SELL, FR-BUY-08, 09, 11, 14–17, FR-MKT, FR-TRUST-01, 02, 06, 09, FR-PAY-01–03, 05–07, FR-LOG-01, 03, 05, FR-DSP-01–04, FR-ACC, NF-07, 10–12, DT-07, 09, 10, SEC-03, 09, 11, 13, 14, LEG-02, 04–06, 08, remaining BIZ |
+| **Ph2 Gigs and trust** | FR-GIG, FR-TRUST-03–05, 07, 08, FR-PAY-04, FR-LOG-02, FR-DSP-05, FR-POOL, FR-BUY-13, SEC-05, 07, LEG-07 |
+| **Ph3 Scale** | FR-BUY-12, FR-FIN, FR-LOG-04, FR-GIG-07, FR-CAT-09, DT-08, NF-14, BIZ-10 |
+| **Ph4 Cross-border** | FR-PAY-08, LEG-03 |
 
-- Material price forecast with a stated confidence
-- Supplier reliability scoring (on-time delivery, quote accuracy)
-- Freight optimisation for joint purchases, measured against a simple baseline
-- Purchase and order records shared with lenders, with consent, to support credit
-- Automatic discovery of buyer enquiries from tenders and online marketplaces
-- Analytics across a cluster, for industrial associations
-- An open marketplace across clusters, grown from Handel's network of suppliers and buyers once it has enough of both
-
-## 15. Open questions
+## 17. Open questions
 
 | ID | Question | Resolved by |
 |---|---|---|
-| OQ-01 | Submission format, deadline and shortlist date | HackCulture / thegavshackathon.com |
-| OQ-02 | Judging weightages | Published with registration details |
-| OQ-03 | IP terms for hackathon work; cross-college eligibility | Organisers |
-| OQ-04 | Which languages the owners and suppliers in our target area use | Field research |
-| OQ-05 | Which segment to start with (fabrication, plastics, garment or components) and which materials | Field research |
-| OQ-06 | How suppliers actually send quotes, and in what formats | Field research |
-| OQ-07 | Usual payment and credit terms, and how they affect the real price | Field research |
-| OQ-08 | Whether owners trust an agent to negotiate for them, and within what limits | Field research |
-| OQ-09 | Which chat apps owners and suppliers will actually use with an assistant (Telegram, WhatsApp) | Field research |
+| OQ-01 | Which industrial cluster launches first, and which categories within it | Founders, from EVD-03 and EVD-06 |
+| OQ-02 | Exact GST and income-tax obligations for Handel's fee and escrow flows | Chartered accountant (LEG-04) |
+| OQ-03 | Escrow partner choice, fees and release-instruction API | Partner evaluation (`accounts.md`) |
+| OQ-04 | Languages of the launch cluster | EVD-06 |
+| OQ-05 | Fee schedule: value slabs and subscription tiers | Pricing tests in Ph1 |
+| OQ-06 | Which verification services to use for GST, PAN, Udyam and MCA checks | Partner evaluation |
+| OQ-07 | Whether owners trust an agent to negotiate, and within what limits | EVD-06, pilot |
+| OQ-08 | Which chat apps owners and suppliers will actually use | EVD-06 |
+| OQ-09 | IP position of hackathon-period work under the organisers' published terms | LEG-01 |
 
-## 16. Summary
+## 18. Summary
 
-| Group | Must | Should |
-|---|---|---|
-| HC | 8 | 0 |
-| FR-BUY | 7 | 7 |
-| FR-QUO | 6 | 2 |
-| FR-MKT | 2 | 1 |
-| FR-POOL | 0 | 2 |
-| AG | 7 | 0 |
-| BD | 4 | 0 |
-| NF | 7 | 3 |
-| DT | 4 | 1 |
-| FD | 7 | 1 |
-| EV | 9 | 0 |
-| **Total** | **61** | **17** |
-
-FD-01 to FD-04 are declared **not met** for this submission (see §12). The Musts that can be met total **57**.
+| Group | Must | Should | Could |
+|---|---|---|---|
+| BIZ | 12 | 0 | 0 |
+| FR-BUY | 10 | 7 | 0 |
+| FR-QUO | 8 | 3 | 0 |
+| FR-MKT | 2 | 1 | 0 |
+| FR-POOL | 0 | 2 | 0 |
+| FR-CAT | 8 | 0 | 1 |
+| FR-RFQ | 6 | 1 | 0 |
+| FR-SELL | 3 | 2 | 0 |
+| FR-GIG | 6 | 1 | 1 |
+| FR-TRUST | 8 | 1 | 0 |
+| FR-PAY | 7 | 1 | 0 |
+| FR-LOG | 2 | 2 | 1 |
+| FR-FIN | 1 | 0 | 2 |
+| FR-DSP | 5 | 0 | 0 |
+| FR-ACC | 2 | 1 | 0 |
+| AG | 7 | 0 | 0 |
+| BD | 5 | 0 | 0 |
+| NF | 11 | 3 | 0 |
+| DT | 10 | 0 | 0 |
+| SEC | 14 | 0 | 0 |
+| LEG | 8 | 0 | 0 |
+| EVD | 5 | 1 | 0 |
+| **Total** | **140** | **26** | **5** |

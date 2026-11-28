@@ -93,3 +93,50 @@ def test_secret_scan_ignores_placeholders() -> None:
 
 def test_secret_scan_of_the_repository_is_clean() -> None:
     assert sec.main() == 0
+
+
+docs = load("check_docs")
+
+
+def test_docs_checker_finds_broken_links(tmp_path: Path) -> None:
+    page = tmp_path / "a.md"
+    page.write_text("[ok](a.md) [web](https://example.invalid) [bad](missing.md#x)\n")
+    original = docs.ROOT
+    docs.ROOT = tmp_path
+    try:
+        assert docs.broken_links([page]) == ["a.md: broken link missing.md"]
+    finally:
+        docs.ROOT = original
+
+
+def test_docs_checker_finds_undefined_ids() -> None:
+    text = "| FR-BUY-01 | defined |\n### RULE-LG1 heading\n- **AT-34** item\n"
+    defined = docs.ID.findall(text)
+    found: set[str] = set()
+    for line in text.splitlines():
+        m = docs.DEFINITION.match(line)
+        if m:
+            found.add(m.group("id"))
+    assert {"FR-BUY-01", "RULE-LG1", "AT-34"} <= found <= set(defined)
+    missing = "SEC-" + "99"
+    cited = {"FR-BUY-01": {"x"}, missing: {"y"}, "HC-01": {"z"}, "T-3": {"w"}}
+    assert docs.undefined(found, cited) == [f"{missing} cited in ['y'] but defined nowhere"]
+
+
+def test_docs_checker_compares_requirement_counts() -> None:
+    text = "\n".join(
+        [
+            "| BIZ-01 | a | b | Must | Ph0 |",
+            "| BIZ-02 | a | b | Should | Ph1 |",
+            "## 18. Summary",
+            "| BIZ | 1 | 1 | 0 |",
+            "| **Total** | **2** | **1** | **0** |",
+        ]
+    )
+    assert docs.count_problems(text) == [
+        "§18 total: table says ['2', '1', '0'], rows say [1, 1, 0]"
+    ]
+
+
+def test_docs_of_this_repository_are_consistent() -> None:
+    assert docs.main() == 0

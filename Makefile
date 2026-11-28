@@ -1,9 +1,9 @@
-.PHONY: install check lint fmt type contracts test audit licenses secrets up down
+.PHONY: install check lint fmt type contracts test audit licenses secrets docs up down
 
 install:
 	uv sync
 
-check: lint type contracts licenses secrets test
+check: lint type contracts licenses secrets docs test
 
 lint:
 	uv run ruff check .
@@ -27,6 +27,9 @@ licenses:
 
 secrets:
 	uv run python tools/scan_secrets.py
+
+docs:
+	uv run python tools/check_docs.py
 
 audit:
 	uv run pip-audit --skip-editable

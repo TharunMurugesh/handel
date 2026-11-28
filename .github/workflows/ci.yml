@@ -43,6 +43,8 @@ jobs:
         run: uv run python tools/check_licenses.py
       - name: Secret scan
         run: uv run python tools/scan_secrets.py
+      - name: Docs cross-reference check
+        run: uv run python tools/check_docs.py
       - name: Tests
         run: uv run pytest -q --cov --cov-report=term
       - name: Dependency audit

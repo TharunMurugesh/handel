@@ -49,6 +49,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "E501", "ASYNC221"]
 "migrations/**" = ["S608"]
+"tools/**" = ["S603"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -98,6 +99,18 @@ forbidden_modules = [
     "httpx",
     "pydantic_settings",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Application depends on ports, never on adapters, interfaces or settings"
+type = "forbidden"
+source_modules = ["handel.application"]
+forbidden_modules = ["handel.adapters", "handel.interfaces", "handel.config", "httpx", "sqlalchemy", "fastapi"]
+
+[[tool.importlinter.contracts]]
+name = "HTTP clients only inside adapters"
+type = "forbidden"
+source_modules = ["handel.domain", "handel.application", "handel.ports"]
+forbidden_modules = ["httpx"]
 
 [tool.coverage.run]
 branch = true

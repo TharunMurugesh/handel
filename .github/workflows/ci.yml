@@ -39,6 +39,10 @@ jobs:
         run: uv run mypy
       - name: Architecture contracts (domain stays pure)
         run: uv run lint-imports
+      - name: Licence check (docs/licenses.md policy)
+        run: uv run python tools/check_licenses.py
+      - name: Secret scan
+        run: uv run python tools/scan_secrets.py
       - name: Tests
         run: uv run pytest -q --cov --cov-report=term
       - name: Dependency audit

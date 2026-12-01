@@ -38,7 +38,6 @@ def test_defaults_need_no_external_keys() -> None:
     assert all(s.llm_provider(f) is Provider.FIXTURE for f in LLMFamily)
     assert all(s.speech_provider(f) is Provider.FIXTURE for f in SpeechFamily)
     assert s.payments_mode is PaymentsMode.DIRECT
-    assert s.calls_enabled is False
     assert s.storage_backend is StorageBackend.FILESYSTEM
 
 
@@ -47,12 +46,6 @@ def test_env_example_loads_offline() -> None:
     s = Settings(_env_file=example)  # type: ignore[call-arg]
     assert s.flags_file is None
     assert s.missing_settings() == []
-
-
-def test_calls_need_telephony_settings() -> None:
-    text = error_text(calls_enabled=True)
-    for name in ("VOBIZ_AUTH_ID", "VOBIZ_AUTH_TOKEN", "VOBIZ_NUMBER", "PUBLIC_BASE_URL"):
-        assert f"HANDEL_{name}" in text
 
 
 def test_hosted_llm_needs_a_key_only_when_it_will_be_called() -> None:

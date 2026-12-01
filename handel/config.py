@@ -7,7 +7,7 @@ Settings come in two groups (architecture §11.2, ADR-021):
 - **Core**: what Handel itself needs (database, storage, keys, environment, model mode).
   With core settings alone and every relaxation off, the full stack runs offline on
   fakes and recorded fixtures (NF-15).
-- **Relaxations** REL-01 to REL-07: one block per outside service Handel is allowed to use.
+- **Relaxations** REL-01 to REL-06: one block per outside service Handel is allowed to use.
   Each block is off while its settings are empty. Turning a feature on without the settings
   it needs fails at startup with a message naming the missing settings.
 """
@@ -60,7 +60,6 @@ class LLMFamily(StrEnum):
     EXTRACTION = "extraction"
     PLANNING = "planning"
     WRITING = "writing"
-    CALLS = "calls"
 
 
 class SpeechFamily(StrEnum):
@@ -129,7 +128,6 @@ class Settings(BaseSettings):
     llm_provider_extraction: Provider = Provider.FIXTURE
     llm_provider_planning: Provider = Provider.FIXTURE
     llm_provider_writing: Provider = Provider.FIXTURE
-    llm_provider_calls: Provider = Provider.FIXTURE
     llm_self_hosted_base_url: str = ""
     llm_self_hosted_model: str = ""
     anthropic_api_key: SecretStr = SecretStr("")
@@ -148,10 +146,6 @@ class Settings(BaseSettings):
     sms_gateway_api_key: SecretStr = SecretStr("")
     email_relay_url: str = ""
 
-    calls_enabled: bool = False
-    vobiz_auth_id: SecretStr = SecretStr("")
-    vobiz_auth_token: SecretStr = SecretStr("")
-    vobiz_number: str = ""
     public_base_url: str = ""
 
     @field_validator("flags_file", "anchor_replica_dir", mode="before")
@@ -201,8 +195,6 @@ class Settings(BaseSettings):
             require("sms_gateway_api_key")
         if self.otp_provider is OtpProvider.TELEGRAM:
             require("telegram_bot_token")
-        if self.calls_enabled:
-            require("vobiz_auth_id", "vobiz_auth_token", "vobiz_number", "public_base_url")
         if self.env is Environment.PRODUCTION:
             require("phone_encryption_key", "phone_hash_key", "anchor_signing_key")
         return need

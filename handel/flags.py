@@ -5,10 +5,10 @@ can never be switched on by a flag. A flags file (TOML, ``HANDEL_FLAGS_FILE``) c
 narrow it per environment and per cluster::
 
     [staging]
-    calls = false
+    whatsapp = false
 
     [production.clusters.coimbatore]
-    calls = true
+    whatsapp = true
 
 Lookup order: cluster override, then environment override, then the master value.
 """
@@ -25,7 +25,6 @@ from handel.ports.payments import PaymentsMode
 
 
 class Flag(StrEnum):
-    CALLS = "calls"
     WHATSAPP = "whatsapp"
     ESCROW_PARTNER = "escrow_partner"
     SELF_HOSTED_LLM = "self_hosted_llm"
@@ -42,7 +41,6 @@ def _masters(settings: Settings) -> dict[Flag, bool]:
     llm = {settings.llm_provider(f) for f in LLMFamily}
     speech = {settings.speech_provider(f) for f in SpeechFamily}
     return {
-        Flag.CALLS: settings.calls_enabled,
         Flag.WHATSAPP: settings.whatsapp_enabled,
         Flag.ESCROW_PARTNER: settings.payments_mode is PaymentsMode.PARTNER,
         Flag.SELF_HOSTED_LLM: Provider.SELF_HOSTED in llm,

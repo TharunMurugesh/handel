@@ -74,7 +74,6 @@ VENDOR_SDKS: dict[str, str] = {
     "cashfree_pg": "adapters/payments_partner",
     "stripe": "adapters/payments_partner",
     "twilio": "adapters/notify_gateway",
-    "vobiz": "adapters/vobiz",
 }
 HTTP_CLIENTS = {"httpx", "httpx2", "aiohttp", "requests", "urllib3", "websockets"}
 

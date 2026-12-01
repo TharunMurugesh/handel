@@ -22,7 +22,6 @@ Every row has a port, an in-memory fake and (where stated) an in-house fallback.
 | **REL-04** | Telegram Bot API (WhatsApp Business later) | Message text, voice notes, images and buttons for that chat; chat IDs | `channel` | `InMemoryChannel` | **Own web app / PWA** and owner relay | All state is in Handel; a channel is an adapter. Users can move to the web app or another channel without losing cases | `TELEGRAM_*`, `WHATSAPP_*` | Ph0 (Telegram), WhatsApp when users need it |
 | **REL-05** | SMS gateway for OTP; email relay for magic links and receipts | Phone number or email address and the code or message | `otp`, `notify` | `InMemoryOtpDelivery`, `InMemoryNotifier` | Codes generated and checked in-house; delivered through the user's verified Telegram chat, or an email magic link, before SMS | Any gateway behind the port; no codes stored at the provider | `OTP_PROVIDER`, `SMS_GATEWAY_API_KEY`, `EMAIL_RELAY_URL` | Ph1 (web login) |
 | **REL-06** | Commodity infrastructure: VMs or a container host, managed Postgres, a domain and TLS | Everything Handel stores (encrypted at rest by the host; phone numbers also encrypted per column) | — | Local compose stack | Any other container host and plain Postgres | Containers only; plain Postgres + PostGIS; no vendor-specific queues, functions or databases. Data stays in an Indian region. Backups to a second location Handel controls | `DATABASE_URL`, storage settings | Ph0 (one VM), Ph1 (managed Postgres) |
-| **REL-07** | Telephony provider (currently Vobiz) | Phone numbers in the owner's book, call audio, DTMF events (PIN digits scrubbed before storage) | `channel` (calls) | `InMemoryChannel` | Chat | Off by default; calls are a channel like any other | `CALLS_ENABLED`, `VOBIZ_*`, `PUBLIC_BASE_URL` | Ph2 at the earliest, after the go/no-go (V-01) |
 
 ## 2. Accounts to open and verify
 
@@ -40,7 +39,6 @@ Fill in each row on the provider's own console or contract. "Expected" values co
 | REL-06 | Managed Postgres + PostGIS (Ph1) | Main store | PITR, backups, PostGIS available | | | |
 | REL-06 | Domain and TLS | Web app, webhooks | | | | |
 | REL-06 | GitHub (company organisation) | Repo, Actions CI, container registry | Minutes cap for private repos | | | |
-| REL-07 | Vobiz | Phone calls (Ph2) | KYC (PAN + GST for the company); a **regular** Indian number; trial numbers are outbound only; per-minute rate to confirm. **Get written confirmation of the supplier-quote-call use case (A-18, LEG-07)** | | | |
 | REL-01 | Escrow partner (evaluate at least two) | Escrow when volume justifies it | Marketplace escrow; release and partial refund by API with our instruction ID; signed webhooks; statements; payout-account verification; sandbox | | | |
 
 ## 3. No longer external (v1.0 → v1.1)

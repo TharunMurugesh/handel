@@ -2,7 +2,7 @@
 
 An industrial B2B network in which every business has its own loyal AI agent. Factories buy material at true landed cost and cost their quotes; suppliers keep live rate cards and answer requests; buyers find nearby verified sellers; job-work units win subcontracting gigs; transporters bid on freight; every order's money is recorded in Handel's own ledger. Handel earns the same fee whoever wins, so its agents never favour anyone.
 
-**Built in-house.** Handel's own code and data do the work. Outside services are used only as seven listed relaxations (REL-01 to REL-07: escrow partner, hosted model and speech until self-hosted models pass the evals, chat delivery, OTP/email delivery, commodity hosting, phone calls later), each behind a port with an in-memory fake. See [`docs/external-dependencies.md`](docs/external-dependencies.md).
+**Built in-house.** Handel's own code and data do the work. Outside services are used only as six listed relaxations (REL-01 to REL-06: escrow partner, hosted model and speech until self-hosted models pass the evals, chat delivery, OTP/email delivery, commodity hosting), each behind a port with an in-memory fake. See [`docs/external-dependencies.md`](docs/external-dependencies.md).
 
 **Docs:** start with [`docs/00-overview.md`](docs/00-overview.md), then [`01-requirements.md`](docs/01-requirements.md), [`02-specification.md`](docs/02-specification.md), [`03-architecture.md`](docs/03-architecture.md), [`04-implementation-plan.md`](docs/04-implementation-plan.md) (phases, gates, status) and [`05-build-plan.md`](docs/05-build-plan.md) (tasks and sprints).
 
@@ -53,7 +53,7 @@ Optional compose profiles: `--profile s3` (self-hosted S3-compatible storage), `
 
 ## Providers and modes
 
-Each LLM task family (`understanding`, `extraction`, `planning`, `writing`, `calls`) and each speech direction (`stt`, `tts`) has its own provider setting: `fixture` (default), `self_hosted` or `hosted`, e.g. `HANDEL_LLM_PROVIDER_UNDERSTANDING=self_hosted`.
+Each LLM task family (`understanding`, `extraction`, `planning`, `writing`) and each speech direction (`stt`, `tts`) has its own provider setting: `fixture` (default), `self_hosted` or `hosted`, e.g. `HANDEL_LLM_PROVIDER_UNDERSTANDING=self_hosted`.
 
 `HANDEL_MODEL_MODE` controls how live providers are called:
 

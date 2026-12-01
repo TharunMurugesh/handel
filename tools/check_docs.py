@@ -34,6 +34,8 @@ DEFINITION = re.compile(r"^\s*(?:\|\s*|#+\s+|[-*]\s+)\**`?(?P<id>[A-Z][A-Z0-9.-]
 ALLOWED_UNDEFINED = {
     **{f"T-{n}": "test datasets: defined by RO-05 (open)" for n in range(1, 10)},
     "RULE-X9": "deliberately unknown rule in tests/unit/domain/test_landed_cost.py",
+    "REL-07": "retired: phone calls removed (RO-01 / RO-R5)",
+    "RO-01": "resolved and moved to review-open-items.md §4 (RO-R5)",
 }
 RETIRED_PREFIXES = ("HC-", "EV-T", "EV-E", "FD-")
 

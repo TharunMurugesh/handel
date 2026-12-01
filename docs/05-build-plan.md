@@ -70,7 +70,7 @@ Columns: **Est** in ideal days; **Role** = suggested owner role. Test files and 
 
 | ID | Task | Refs | Depends on | Acceptance | Est | Role |
 |---|---|---|---|---|---|---|
-| B-001 | Decide RO-01 (AT-23 is a call scenario in the Ph0 gate); update spec §15/§16 and plan gates | RO-01, AT-23, SEC-04 | — | `tools/check_docs.py` passes; gates in spec §16 and plan §3/§4 agree | 0.5 | core |
+| B-001 | Decide RO-01 (AT-23 is a call scenario in the Ph0 gate); update spec §15/§16 and plan gates | RO-01, AT-23, SEC-04 | — | **Done**: phone calls removed (`REL-07` retired), AT-23 reworded to chat variant | — | core |
 | B-002 | Decide RO-02 (SEC-05 lockout phase and "per user"); update req, arch §6.2/§9, plan W2.5 | RO-02, SEC-03, SEC-05 | — | Docs check passes; SEC-05 wording identical in all three docs | 0.5 | AI |
 | B-003 | Decide RO-03/RO-04: fees and disputes on direct-payment orders; reword FR-PAY-05, RULE-FEE4; outline the unprotected-order dispute policy | RO-03, RO-04, FR-PAY-05, FR-DSP-03, LEG-06 | — | Docs check passes; AT-28 has a direct-order variant in spec §15 | 1 | core |
 | B-004 | Define datasets T-1 to T-9 in spec §14 (contents, size, maker, labelling rules, location) | RO-05, EVD-04 | — | Docs check passes with the T-n allow-list entries removed from `tools/check_docs.py` | 1 | AI |
@@ -360,7 +360,6 @@ flowchart LR
 | extraction | | | | | |
 | planning | | | | | |
 | writing | | | | | |
-| calls (Ph2) | | | | | |
 | STT | | | | | |
 | TTS | | | | | |
 

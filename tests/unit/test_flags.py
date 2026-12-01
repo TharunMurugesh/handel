@@ -16,12 +16,9 @@ def make(**kw: Any) -> Settings:
     return Settings(_env_file=None, **kw)  # type: ignore[call-arg]
 
 
-CALLS_ON = {
-    "calls_enabled": True,
-    "vobiz_auth_id": "a",
-    "vobiz_auth_token": "t",
-    "vobiz_number": "+910000000000",
-    "public_base_url": "https://example.invalid",
+WHATSAPP_ON = {
+    "whatsapp_enabled": True,
+    "whatsapp_access_token": "tok",
 }
 
 
@@ -31,8 +28,8 @@ def test_everything_off_by_default() -> None:
 
 
 def test_a_flag_file_cannot_enable_an_unconfigured_feature() -> None:
-    flags = Flags.from_settings(make(), {"local": {"calls": True}})
-    assert not flags.enabled(Flag.CALLS)
+    flags = Flags.from_settings(make(), {"local": {"whatsapp": True}})
+    assert not flags.enabled(Flag.WHATSAPP)
 
 
 def test_master_values_follow_settings() -> None:
@@ -40,10 +37,10 @@ def test_master_values_follow_settings() -> None:
         payments_mode=PaymentsMode.SIMULATOR,
         llm_provider_understanding=Provider.SELF_HOSTED,
         speech_provider_stt=Provider.HOSTED,
-        **CALLS_ON,
+        **WHATSAPP_ON,
     )
     flags = Flags.from_settings(s)
-    assert flags.enabled(Flag.CALLS)
+    assert flags.enabled(Flag.WHATSAPP)
     assert flags.enabled(Flag.SELF_HOSTED_LLM)
     assert flags.enabled(Flag.HOSTED_SPEECH)
     assert not flags.enabled(Flag.ESCROW_PARTNER)
@@ -51,27 +48,27 @@ def test_master_values_follow_settings() -> None:
 
 
 def test_environment_then_cluster_overrides() -> None:
-    s = make(env=Environment.STAGING, **CALLS_ON)
+    s = make(env=Environment.STAGING, **WHATSAPP_ON)
     data = {
-        "staging": {"calls": False, "clusters": {"pilot": {"calls": True}}},
-        "local": {"calls": True},
+        "staging": {"whatsapp": False, "clusters": {"pilot": {"whatsapp": True}}},
+        "local": {"whatsapp": True},
     }
     flags = Flags.from_settings(s, data)
-    assert not flags.enabled(Flag.CALLS)
-    assert not flags.enabled(Flag.CALLS, cluster="other")
-    assert flags.enabled(Flag.CALLS, cluster="pilot")
+    assert not flags.enabled(Flag.WHATSAPP)
+    assert not flags.enabled(Flag.WHATSAPP, cluster="other")
+    assert flags.enabled(Flag.WHATSAPP, cluster="pilot")
 
 
 def test_flags_file_is_read_from_settings(tmp_path: Path) -> None:
     path = tmp_path / "flags.toml"
-    path.write_text("[local.clusters.pilot]\ncalls = false\n")
-    flags = Flags.from_settings(make(flags_file=path, **CALLS_ON))
-    assert flags.enabled(Flag.CALLS)
-    assert not flags.enabled(Flag.CALLS, cluster="pilot")
+    path.write_text("[local.clusters.pilot]\nwhatsapp = false\n")
+    flags = Flags.from_settings(make(flags_file=path, **WHATSAPP_ON))
+    assert flags.enabled(Flag.WHATSAPP)
+    assert not flags.enabled(Flag.WHATSAPP, cluster="pilot")
 
 
 def test_bad_flag_files_are_rejected() -> None:
     with pytest.raises(FlagFileError, match="unknown flag"):
         Flags.from_settings(make(), {"local": {"teleport": True}})
     with pytest.raises(FlagFileError, match="true or false"):
-        Flags.from_settings(make(), {"local": {"clusters": {"x": {"calls": "yes"}}}})
+        Flags.from_settings(make(), {"local": {"clusters": {"x": {"whatsapp": "yes"}}}})

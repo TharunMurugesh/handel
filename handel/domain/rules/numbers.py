@@ -64,7 +64,7 @@ _DIGIT_EXPR_RE = re.compile(
     re.IGNORECASE,
 )
 
-_NUMBER_TOKEN_WORDS = frozenset(set(_ONES) | set(_TENS) | set(_SCALES) | {"and"})
+_NUMBER_WORDS = frozenset(set(_ONES) | set(_TENS) | set(_SCALES) | {"and"})
 
 
 def format_indian(value: int | Decimal) -> str:
@@ -174,13 +174,13 @@ def extract_numbers(text: str) -> list[Decimal]:
         found.append(parsed)
 
     # 2. Contiguous English number-word spans and mixed digit+scale phrases.
-    tokens = _strip_currency(text).split()
+    parts = _strip_currency(text).split()
     buf: list[str] = []
-    for tok in tokens:
-        low = tok.lower().strip(".,;:!?()[]")
-        is_num_word = low in _NUMBER_TOKEN_WORDS
-        is_digit_tok = bool(re.fullmatch(r"\d+(?:,\d+)*(?:\.\d+)?", low))
-        if is_num_word or (is_digit_tok and (not buf or buf[-1].lower() in _SCALES)):
+    for part in parts:
+        low = part.lower().strip(".,;:!?()[]")
+        is_num_word = low in _NUMBER_WORDS
+        is_digit_part = bool(re.fullmatch(r"\d+(?:,\d+)*(?:\.\d+)?", low))
+        if is_num_word or (is_digit_part and (not buf or buf[-1].lower() in _SCALES)):
             buf.append(low)
         else:
             if buf:

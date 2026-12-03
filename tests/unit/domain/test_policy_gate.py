@@ -11,12 +11,16 @@ from handel.domain.cases.purchase import Action, State
 from handel.domain.model.entities import Role
 from handel.domain.model.money import Money
 from handel.domain.policy.gate import (
+    DEFAULT_APPROVAL_TTL,
     Approval,
     ApprovalKind,
+    AuthenticatedIntent,
     AwardFacts,
+    IntentRequest,
     Proposal,
     award_terms_digest,
     evaluate,
+    evaluate_intent,
 )
 from handel.domain.rules.landed_cost import Flag, landed_cost
 from tests.unit.domain.builders import NOW, TODAY, material, need, quote, unit
@@ -160,3 +164,86 @@ def test_oldest_matching_approval_is_consumed_first() -> None:
 def test_now_is_utc_or_any_aware_zone() -> None:
     ist_now = NOW.astimezone(UTC)
     assert evaluate(award(), [approval()], ist_now).allowed
+
+
+def test_digest_covers_rule_a2_fields() -> None:
+    d_pickup = award_terms_digest(Q, LC, fulfilment_mode="pickup")
+    d_inspect = award_terms_digest(Q, LC, inspection_terms="MTC required")
+    d_ver = award_terms_digest(Q, LC, shortlist_version=2)
+    q_valid = quote(valid_until=TODAY + timedelta(days=5))
+    d_valid = award_terms_digest(q_valid, landed_cost(q_valid, need(), unit(), material(), TODAY))
+    assert len({DIGEST, d_pickup, d_inspect, d_ver, d_valid}) == 5
+
+
+def test_approval_single_use() -> None:
+    a = approval()
+    d1 = evaluate(award(), [a], NOW)
+    assert d1.allowed and d1.consume == ("A1",)
+    used = a.model_copy(update={"used": True})
+    assert not evaluate(award(), [used], NOW).allowed
+
+
+def test_approval_expires() -> None:
+    assert DEFAULT_APPROVAL_TTL.total_seconds() == 24 * 3600
+    a = approval(granted_at=NOW, expires_at=NOW + DEFAULT_APPROVAL_TTL)
+    assert evaluate(award(), [a], NOW + timedelta(hours=23, minutes=59)).allowed
+    assert not evaluate(award(), [a], NOW + DEFAULT_APPROVAL_TTL).allowed
+
+
+def test_price_change_rejects_terms_changed() -> None:
+    """AT-22: if price changes after approval, gate rejects with terms_changed."""
+    changed = quote(rate=Money.rupees("63.00"))
+    lc_changed = landed_cost(changed, need(), unit(), material(), TODAY)
+    new_digest = award_terms_digest(changed, lc_changed)
+    d = evaluate(
+        award(terms_digest=new_digest, effective=lc_changed.effective),
+        [approval()],
+        NOW,
+    )
+    assert not d.allowed
+    assert any("terms_changed" in v for v in d.violations)
+
+
+def test_state_change_needs_verified_identity() -> None:
+    for intent in AuthenticatedIntent:
+        unverified = IntentRequest(case_id="C1", intent=intent, verified_confirmation=False)
+        d = evaluate_intent(unverified, [], NOW)
+        assert not d.allowed
+        assert any("SEC-04" in v for v in d.violations)
+
+        if intent is not AuthenticatedIntent.LIMIT:
+            verified = IntentRequest(case_id="C1", intent=intent, verified_confirmation=True)
+            assert evaluate_intent(verified, [], NOW).allowed
+
+    with pytest.raises(ValueError):
+        evaluate_intent(
+            IntentRequest(
+                case_id="C1", intent=AuthenticatedIntent.CANCEL, verified_confirmation=True
+            ),
+            [],
+            datetime(2026, 12, 1, 10),
+        )
+
+
+def test_raise_limit_needs_approval() -> None:
+    raise_req = IntentRequest(
+        case_id="C1",
+        intent=AuthenticatedIntent.LIMIT,
+        verified_confirmation=True,
+        raises_limit=True,
+    )
+    d_missing = evaluate_intent(raise_req, [], NOW)
+    assert not d_missing.allowed
+    assert any("EXCEED_LIMIT" in v for v in d_missing.violations)
+
+    exceed = approval(id="A2", kind=ApprovalKind.EXCEED_LIMIT, terms_digest=None)
+    d_ok = evaluate_intent(raise_req, [exceed], NOW)
+    assert d_ok.allowed and d_ok.consume == ("A2",)
+
+    lower_req = IntentRequest(
+        case_id="C1",
+        intent=AuthenticatedIntent.LIMIT,
+        verified_confirmation=True,
+        raises_limit=False,
+    )
+    assert evaluate_intent(lower_req, [], NOW).allowed

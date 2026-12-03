@@ -14,7 +14,7 @@ import hashlib
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -39,6 +39,18 @@ class ApprovalKind(StrEnum):
 
 REQUIRES_APPROVAL: dict[Action, ApprovalKind] = {Action.SEND_AWARD: ApprovalKind.AWARD}
 AUTHORISED_ROLES = frozenset({Role.OWNER})
+DEFAULT_APPROVAL_TTL = timedelta(hours=24)
+
+
+class AuthenticatedIntent(StrEnum):
+    """SEC-04: intents that change limits, suppliers, modes, margins, or case state."""
+
+    LIMIT = "limit"
+    SUPPLIER = "supplier"
+    MODE = "mode"
+    MARGIN = "margin"
+    CANCEL = "cancel"
+    PAUSE = "pause"
 
 
 class Approval(BaseModel):
@@ -57,8 +69,15 @@ class Approval(BaseModel):
     used: bool = False
 
 
-def award_terms_digest(quote: Quote, landed: LandedCost) -> str:
-    """Fingerprint of the exact terms in the award message (MSG-06), for two-sided confirmation."""
+def award_terms_digest(
+    quote: Quote,
+    landed: LandedCost,
+    *,
+    fulfilment_mode: str = "delivery",
+    inspection_terms: str = "",
+    shortlist_version: int = 1,
+) -> str:
+    """Fingerprint of the exact RULE-A2 terms in the award message (MSG-06)."""
     terms = {
         "quote_id": quote.id,
         "supplier_id": quote.supplier_id,
@@ -66,10 +85,14 @@ def award_terms_digest(quote: Quote, landed: LandedCost) -> str:
         "rate_unit": quote.rate_unit.value if quote.rate_unit else None,
         "quantity_kg": str(landed.quantity.kg),
         "freight_terms": quote.freight_terms.value if quote.freight_terms else None,
+        "fulfilment_mode": fulfilment_mode,
         "gst_pct": str(quote.gst_pct) if quote.gst_pct is not None else None,
         "tax_invoice": quote.tax_invoice,
         "payment": [quote.payment.kind.value, quote.payment.days] if quote.payment else None,
         "delivery_date": quote.delivery_date.isoformat() if quote.delivery_date else None,
+        "valid_until": quote.valid_until.isoformat() if quote.valid_until else None,
+        "inspection_terms": inspection_terms,
+        "shortlist_version": shortlist_version,
         "charges": [[c.name, c.amount.paise, c.basis.value] for c in quote.charges],
         "effective_paise": landed.effective.paise,
     }
@@ -139,7 +162,10 @@ def evaluate(proposal: Proposal, approvals: Iterable[Approval], now: datetime) -
                 violations.append("quote does not match the specification")
             approval = _find(pool, proposal.case_id, kind, now, facts.terms_digest)
             if approval is None:
-                violations.append("no valid owner approval for these exact award terms")
+                if _find(pool, proposal.case_id, kind, now, None) is not None:
+                    violations.append("terms_changed: owner approval does not match these terms")
+                else:
+                    violations.append("no valid owner approval for these exact award terms")
             else:
                 consume.append(approval.id)
             if facts.ceiling is not None and facts.effective > facts.ceiling:
@@ -150,6 +176,39 @@ def evaluate(proposal: Proposal, approvals: Iterable[Approval], now: datetime) -
                     )
                 else:
                     consume.append(over.id)
+
+    if violations:
+        return Decision(False, tuple(violations))
+    return Decision(True, (), tuple(consume))
+
+
+@dataclass(frozen=True, slots=True)
+class IntentRequest:
+    case_id: str
+    intent: AuthenticatedIntent
+    verified_confirmation: bool
+    raises_limit: bool = False
+
+
+def evaluate_intent(
+    request: IntentRequest, approvals: Iterable[Approval], now: datetime
+) -> Decision:
+    """Enforce SEC-04: state-changing intents require verified confirmation."""
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+    pool = sorted(approvals, key=lambda a: (a.granted_at, a.id))
+    violations: list[str] = []
+    consume: list[str] = []
+
+    if not request.verified_confirmation:
+        violations.append("SEC-04: state-changing intent requires verified owner confirmation")
+
+    if request.intent is AuthenticatedIntent.LIMIT and request.raises_limit:
+        over = _find(pool, request.case_id, ApprovalKind.EXCEED_LIMIT, now, None)
+        if over is None:
+            violations.append("SEC-04: raising a limit requires EXCEED_LIMIT approval")
+        else:
+            consume.append(over.id)
 
     if violations:
         return Decision(False, tuple(violations))
